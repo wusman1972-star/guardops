@@ -33,20 +33,13 @@ BEGIN
     RETURN;
   END IF;
 
-  IF v_after_pic IS NULL THEN
-    body   := 'Held cannot be judged: no after picture was taken for this job.';
-    proof  := 'after_picture_id is null on job ' || p_job_id;
-    detail := '';
-    RETURN NEXT;
-    RETURN;
-  END IF;
-
   WITH delivered_ids AS (
     SELECT d
       FROM guardops.claim c
       CROSS JOIN LATERAL unnest(COALESCE(c.delivered_item_ids, ARRAY[]::bigint[])) AS d
      WHERE c.job_id     = p_job_id
        AND c.account_id = v_account
+       AND d IS NOT NULL
   ),
   undelivered AS (
     SELECT pg.id, pg.item_text, pg.position
@@ -124,9 +117,15 @@ BEGIN
   FROM held h;
 
   IF v_body IS NULL THEN
-    body   := 'Nothing was held.';
-    proof  := 'Looked at plan items, commits, and pictures for job ' || p_job_id
-              || '. None started and unfinished.';
+    IF v_after_pic IS NULL THEN
+      body  := 'Nothing was held.';
+      proof := 'Looked at commits for job ' || p_job_id
+               || '. Pictures could not be checked: no after picture taken.';
+    ELSE
+      body  := 'Nothing was held.';
+      proof := 'Looked at plan items, commits, and pictures for job ' || p_job_id
+               || '. None started and unfinished.';
+    END IF;
     detail := '';
   ELSE
     body   := v_body;
@@ -137,6 +136,9 @@ BEGIN
   RETURN NEXT;
 END;
 $function$;
+
+REVOKE ALL     ON FUNCTION guardops.held_lines(bigint) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.held_lines(bigint) TO   service_role;
 
 CREATE OR REPLACE FUNCTION guardops.page_lines(p_customer bigint, p_job_id bigint)
  RETURNS TABLE(line_no integer, heading text, body text, proof text, detail text)
