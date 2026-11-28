@@ -108,10 +108,10 @@ BEGIN
   )
   SELECT
     string_agg(h.item_text,
-               E'\\n' ORDER BY h.position, h.id),
+               E'\n' ORDER BY h.position, h.id),
     string_agg(
       h.item_text || ': ' || h.evidence_desc || '; not in any claim as delivered',
-      E'\\n' ORDER BY h.position, h.id
+      E'\n' ORDER BY h.position, h.id
     )
   INTO v_body, v_proof
   FROM held h;
