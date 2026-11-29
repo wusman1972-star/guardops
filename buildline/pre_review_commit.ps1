@@ -11,7 +11,7 @@ if (Test-Path $codeSource) {
 } else {
     Add-Content -LiteralPath $LogPath -Value "PRE-REVIEW COMMIT: Code.bat not found at $codeSource, skipping mirror" -Encoding UTF8
 }
-git add migrations/ tools/ buildline/ .gitignore 2>&1 | ForEach-Object { Add-Content -LiteralPath $LogPath -Value $_ -Encoding UTF8 }
+git add -A 2>&1 | ForEach-Object { Add-Content -LiteralPath $LogPath -Value $_ -Encoding UTF8 }
 $staged = (git diff --cached --name-only)
 if ($staged) {
     $msg = 'board ' + $BoardId + ' job commit'

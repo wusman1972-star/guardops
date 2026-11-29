@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuardOps — one page</title>
+<style>
+  :root{
+    --ink:#1a1714; --ink-soft:#5f574e; --ink-faint:#8d8378;
+    --paper:#f7f4ef; --card:#fffdfa; --rule:#e2dcd2; --mark:#1a1714;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --ink:#f0ece6; --ink-soft:#b3aaa0; --ink-faint:#8a8178;
+           --paper:#14120f; --card:#1c1916; --rule:#2e2a25; --mark:#f0ece6; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:48rem;margin:0 auto;padding:clamp(1.5rem,5vw,4.5rem) clamp(1rem,3.5vw,2rem) 5rem}
+
+  .eyebrow{font-size:clamp(1rem,2.6vw,1.25rem);letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink);font-weight:600;margin:0 0 1.1rem}
+  h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:clamp(1.02rem,2.4vw,1.22rem);line-height:1.5;margin:0 0 .6rem;
+    color:var(--ink-soft);max-width:36rem}
+  .aside{margin:0 0 1.9rem;color:var(--ink-faint);font-size:.88rem;max-width:34rem}
+
+  #tech{position:absolute;left:-9999px}
+  .switch{display:inline-flex;border:1px solid var(--rule);border-radius:999px;
+    overflow:hidden;margin:0 0 2.2rem;font-size:.8rem;background:var(--card)}
+  .switch label{padding:.42rem 1.05rem;cursor:pointer;color:var(--ink-soft);user-select:none}
+  .switch label:hover{color:var(--ink)}
+  .switch .on{background:var(--mark);color:var(--paper)}
+  #tech:checked ~ .switch .plainbtn{background:transparent;color:var(--ink-soft)}
+  #tech:checked ~ .switch .techbtn{background:var(--mark);color:var(--paper)}
+  .page2{display:none}
+  #tech:checked ~ .page1{display:none}
+  #tech:checked ~ .page2{display:block}
+
+  .job{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+    padding:.9rem 0;margin:0 0 2.4rem;display:flex;flex-wrap:wrap;
+    gap:.35rem 2rem;align-items:baseline;font-size:.84rem;color:var(--ink-soft)}
+  .job b{color:var(--ink);font-weight:600}
+  .ticket{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.95rem;color:var(--ink);letter-spacing:.02em}
+
+  .line{border-bottom:1px solid var(--rule);padding:1.6rem 0 1.6rem 1.1rem;
+    border-left:2px solid transparent;margin-left:-1.1rem}
+  .line.heed{border-left-color:var(--mark)}
+  .line h2{font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink);font-weight:600;margin:0 0 .5rem}
+  .said{font-family:ui-serif,Georgia,serif;font-size:1rem;line-height:1.55;
+    margin:0 0 .5rem;color:var(--ink-soft)}
+  .said:last-child{margin-bottom:0}
+  .said b{color:var(--ink);font-weight:600}
+
+  .order{display:inline-block;margin-top:.7rem;padding:.38rem .9rem;
+    border:1px solid var(--ink);border-radius:999px;background:transparent;
+    color:var(--ink);font-size:.78rem;cursor:pointer;font-family:inherit}
+  .order:hover{background:var(--mark);color:var(--paper)}
+  .order-note{display:none;margin-top:.6rem;font-size:.82rem;color:var(--ink-soft)}
+
+  .cols{display:grid;grid-template-columns:1fr 1px 1fr;gap:0 1.3rem;align-items:start}
+  .cols .divider{background:var(--rule);align-self:stretch}
+  .cols h2{font-size:clamp(.78rem,2vw,1.05rem);margin-bottom:.6rem}
+  .items{margin:0;padding:0;list-style:none}
+  .items li{padding:.3rem 0}
+  .rcpt{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.68rem;letter-spacing:.04em;color:var(--ink-faint)}
+  .what{font-family:ui-serif,Georgia,serif;
+    font-size:clamp(.86rem,1.9vw,1rem);color:var(--ink-soft)}
+  .items li.gone .what, .items li.gone .rcpt{color:var(--ink-faint);font-style:italic}
+
+  .sect{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink);font-weight:600;margin:2rem 0 .8rem;
+    padding-bottom:.4rem;border-bottom:1px solid var(--rule)}
+  .sect:first-of-type{margin-top:0}
+  .sect span{float:right;font-weight:400;letter-spacing:.02em;
+    text-transform:none;color:var(--ink-faint);font-size:.78rem}
+
+  .ev{border:1px solid var(--rule);background:var(--card);border-radius:3px;
+    padding:1rem 1.1rem;margin:0 0 1rem}
+  .ev.flag{border-left:2px solid var(--mark)}
+  .ev-head{display:flex;flex-wrap:wrap;gap:.3rem .9rem;align-items:baseline;
+    margin:0 0 .75rem;padding-bottom:.6rem;border-bottom:1px solid var(--rule)}
+  .ev-head .r{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.82rem;color:var(--ink);font-weight:600}
+  .ev-head .t{font-size:.9rem;color:var(--ink-soft)}
+  .certainty{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
+    border:1px solid var(--rule);padding:.12rem .5rem;border-radius:2px;color:var(--ink-soft)}
+  .certainty.ran{border-color:var(--ink);color:var(--ink)}
+  .certainty.unknown{border-style:dashed;color:var(--ink-faint)}
+  .ev dl{display:grid;grid-template-columns:7.5rem 1fr;gap:.35rem .9rem;margin:0}
+  .ev dt{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--ink-faint);padding-top:.2rem}
+  .ev dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.74rem;line-height:1.6;color:var(--ink-soft);
+    white-space:pre-wrap;overflow-wrap:anywhere}
+  .ev dd.plain{font-family:inherit;font-size:.86rem}
+  @media (max-width:34rem){ .ev dl{grid-template-columns:1fr;gap:.1rem} .ev dt{padding-top:.5rem} }
+
+  .change{display:grid;grid-template-columns:1fr 1px 1fr;gap:.4rem 1.1rem;
+    margin:.2rem 0;align-items:start}
+  .change .divider{background:var(--rule);align-self:stretch}
+  .change .cap{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-faint);margin:0 0 .3rem}
+  .change code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.82rem;display:block;line-height:1.7}
+  .change .was code{color:var(--ink-faint);text-decoration:line-through;
+    text-decoration-thickness:1px}
+  .change .now code{color:var(--ink)}
+  .unchanged{font-size:.74rem;color:var(--ink-faint);margin:.5rem 0 0}
+  @media (max-width:34rem){ .change{grid-template-columns:1fr} .change .divider{height:1px} }
+
+  .notchecked{border:1px dashed var(--rule);border-radius:3px;padding:1rem 1.1rem;
+    margin:0;font-size:.86rem;color:var(--ink-soft)}
+  .notchecked h3{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink);margin:0 0 .55rem}
+  .notchecked ul{margin:0;padding-left:1.1rem}
+  .notchecked li{padding:.12rem 0}
+
+  footer{margin-top:3rem;padding-top:1.3rem;border-top:1px solid var(--rule);
+    font-size:.8rem;color:var(--ink-faint)}
+
+  .page1:empty{display:none}
+  #gwall:not(:empty)~.page1{display:none!important}
+  #gwall:not(:empty)~.page2{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">What the worker actually did</p>
+
+  <input type="checkbox" id="tech">
+  <div class="switch">
+    <label for="tech" class="plainbtn on">Plain words</label>
+    <label for="tech" class="techbtn">Show me the proof</label>
+  </div>
+
+  <div id="gwall"></div>
+
+  <!-- ===================== PAGE ONE ===================== -->
+  <div class="page1" id="p1"></div>
+
+  <!-- ===================== PAGE TWO ===================== -->
+  <div class="page2" id="p2"></div>
+
+  <footer id="ft"></footer>
+
+</div>
+<script>
+(function(){
+  var APIKEY='sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
+  var BASE='https://mfysxqhediepzohzhufp.supabase.co';
+  var SKEY='sb-mfysxqhediepzohzhufp-auth-token';
+
+  function qp(n){return new URLSearchParams(location.search).get(n);}
+
+  function session(){
+    try{
+      var r=localStorage.getItem(SKEY);
+      if(!r)return null;
+      var s=JSON.parse(r);
+      return(s&&s.access_token)||null;
+    }catch(e){return null;}
+  }
+
+  function esc(s){
+    return String(s==null?'':s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function toItems(body){
+    if(!body)return'';
+    return body.split('\n').filter(function(t){return t.trim();})
+      .map(function(t){return'<li><span class="what">'+esc(t)+'</span></li>';})
+      .join('');
+  }
+
+  function toParas(body){
+    if(!body)return'';
+    return body.split('\n').filter(function(t){return t.trim();})
+      .map(function(t){return'<p class="said">'+esc(t)+'</p>';})
+      .join('');
+  }
+
+  function proofBlock(proof){
+    if(!proof||proof.trim()==='nothing to prove')
+      return'<p class="said" style="color:var(--ink-faint)">Nothing to prove.</p>';
+    return'<pre style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;'
+      +'font-size:.74rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;'
+      +'color:var(--ink-soft)">'+esc(proof)+'</pre>';
+  }
+
+  function parseJobLine(body){
+    var m=(body||'').match(/^Job:\s*(.*?)\.\s*Database:\s*(.*?)\.\s*Opened:\s*(.*?)\.?\s*$/);
+    return m?{wfor:m[1],db:m[2],opened:m[3]}:{wfor:'',db:'',opened:''};
+  }
+
+  function jobStrip(j){
+    var h='<div class="job">';
+    if(j.wfor)h+='<span><b>Job</b> '+esc(j.wfor)+'</span>';
+    if(j.db)h+='<span><b>Database</b> '+esc(j.db)+'</span>';
+    if(j.opened)h+='<span><b>Opened</b> '+esc(j.opened)+'</span>';
+    return h+'</div>';
+  }
+
+  function renderP1(map){
+    var l1=map[1]||{body:'',proof:'',detail:''};
+    var l2=map[2]||{body:'',proof:'',detail:''};
+    var l4=map[4]||{body:'',proof:'',detail:''};
+    var l5=map[5]||{body:'',proof:'',detail:''};
+    var l6=map[6]||{body:'',proof:'',detail:''};
+    var l7=map[7]||{body:'',proof:'',detail:''};
+
+    var j=parseJobLine(l1.body);
+
+    var unbuilt=(l5.body||'').split('\n').filter(function(t){return t.trim();});
+    var added=(l6.body||'').split('\n').filter(function(t){return t.trim();});
+    var heed5=unbuilt.length&&unbuilt[0]!=='Nothing was left unbuilt.'?' heed':'';
+    var heed6=added.length&&added[0]!=='Nothing was added.'?' heed':'';
+
+    var unbuiltHtml='';
+    if(heed5){
+      unbuiltHtml=unbuilt.map(function(t,i){
+        var bid='_ob'+i;
+        return'<p class="said"><span class="what">'+esc(t)+'</span></p>'
+          +'<button class="order" type="button" onclick="(function(b){'
+          +'var n=document.getElementById(\''+bid+'\');'
+          +'n.style.display=\'block\';b.disabled=true;b.style.opacity=.4;'
+          +'var tx=n.querySelector(\'code\').textContent;'
+          +'if(navigator.clipboard){navigator.clipboard.writeText(tx).then(function(){'
+          +'n.querySelector(\'.copied\').textContent=\'Copied — paste it to your AI.\''
+          +'},function(){n.querySelector(\'.copied\').textContent=\'Select the line above and copy it.\'})}'
+          +'else{n.querySelector(\'.copied\').textContent=\'Select the line above and copy it.\'}'
+          +'})(this)">Order the fix</button>'
+          +'<div class="order-note" id="'+bid+'" style="display:none">'
+          +'<code style="display:block;font-family:ui-monospace,Menlo,Consolas,monospace;'
+          +'font-size:.78rem;line-height:1.6;background:var(--card);border:1px solid var(--rule);'
+          +'border-radius:3px;padding:.7rem .8rem;color:var(--ink)">'+esc(t)+'</code>'
+          +'<p class="copied" style="margin:.5rem 0 0;font-size:.78rem;color:var(--ink-faint)"></p>'
+          +'</div>';
+      }).join('');
+    }else{
+      unbuiltHtml=toParas(l5.body);
+    }
+
+    var html=jobStrip(j);
+    html+='<div class="line"><h2>What went in</h2>'+toParas(l1.body)+'</div>';
+    html+='<div class="line"><div class="cols">'
+      +'<div><h2>What you planned</h2><ul class="items">'+toItems(l2.body)+'</ul></div>'
+      +'<div class="divider"></div>'
+      +'<div><h2>What was built</h2><ul class="items">'+toItems(l4.body)+'</ul></div>'
+      +'</div></div>';
+    html+='<div class="line'+heed5+'"><h2>Ordered and not built</h2>'+unbuiltHtml+'</div>';
+    html+='<div class="line'+heed6+'"><h2>Nobody asked, and it is there</h2>'+toParas(l6.body)+'</div>';
+    html+='<div class="line"><h2>It was there, now it is gone</h2>'+toParas(l7.body)+'</div>';
+
+    document.getElementById('p1').innerHTML=html;
+    if(j.db)document.getElementById('ft').textContent='Read from '+j.db+' directly.';
+  }
+
+  function renderP2(lines,map){
+    var j=parseJobLine((map[1]||{}).body||'');
+    var html=jobStrip(j);
+    lines.forEach(function(l){
+      var hasProof=l.proof&&l.proof.trim()&&l.proof.trim()!=='nothing to prove';
+      html+='<p class="sect">'+esc(l.heading)+'</p>';
+      html+='<div class="ev'+(hasProof?' flag':'')+'"><div class="ev-head">'
+        +'<span class="t">'+esc(l.heading)+'</span>'
+        +'</div>'+proofBlock(l.proof)+'</div>';
+    });
+    document.getElementById('p2').innerHTML=html;
+  }
+
+  function wall(msg){
+    document.getElementById('gwall').innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>';
+  }
+
+  var customer=qp('customer');
+  var job=qp('job');
+  var tok=session();
+
+  if(!tok){wall('Sign in to see this report.');return;}
+  if(!customer||!job){wall('No customer or job in the URL.');return;}
+
+  fetch(BASE+'/rest/v1/rpc/page_for_customer',{
+    method:'POST',
+    headers:{
+      'apikey':APIKEY,
+      'Authorization':'Bearer '+tok,
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify({p_customer:Number(customer),p_job_id:Number(job)})
+  }).then(function(r){
+    if(!r.ok)return r.text().then(function(){wall('Sign in to see this report.');});
+    return r.json().then(function(lines){
+      var map={};
+      lines.forEach(function(l){map[l.line_no]=l;});
+      renderP1(map);
+      renderP2(lines,map);
+    });
+  }).catch(function(){wall('Sign in to see this report.');});
+}());
+</script>
+</body>
+</html>
