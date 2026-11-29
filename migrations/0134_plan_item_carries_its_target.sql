@@ -2,6 +2,8 @@ ALTER TABLE guardops.plan_given
   ADD COLUMN IF NOT EXISTS target_schema text,
   ADD COLUMN IF NOT EXISTS target_object text;
 
+DROP FUNCTION IF EXISTS guardops.plan_given_add(bigint, text[]);
+
 CREATE OR REPLACE FUNCTION guardops.plan_given_add(p_job_id bigint, p_items text[], p_targets text[] DEFAULT NULL::text[])
  RETURNS bigint[]
  LANGUAGE plpgsql
