@@ -141,14 +141,8 @@ if exist "!HOLDFILE!" (
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists until full-branch review is clean ===== >> "%L%"
 )
 if exist "!BSFILE!" (
-    for %%Z in ("!BSFILE!") do (
-        if %%~zZ gtr 0 (
-            set "HOLDMERGE=-BranchOnly"
-            echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior backslash hold persists ===== >> "%L%"
-        ) else (
-            del /q "!BSFILE!" 2>nul
-        )
-    )
+    set "HOLDMERGE=-BranchOnly"
+    echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior backslash hold persists ===== >> "%L%"
 )
 echo ===== PRE-REVIEW COMMIT board !B! %DATE% %TIME% ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\pre_review_commit.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
@@ -161,6 +155,7 @@ if errorlevel 1 (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\lock_release.ps1" >nul 2>&1
     goto wait_stopped
 )
+echo board-!B! held: backslash scan has not completed>"!BSFILE!"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\check_no_doubled_backslash.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
 echo ===== CR REVIEW board !B! %DATE% %TIME% ===== >> "%L%"
 call "%~dp0cr_review.bat" "!B!"
@@ -269,14 +264,8 @@ if exist "!HOLDFILE!" (
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists, merge blocked ===== >> "%L%"
 )
 if exist "!BSFILE!" (
-    for %%Z in ("!BSFILE!") do (
-        if %%~zZ gtr 0 (
-            set "HOLDMERGE=-BranchOnly"
-            echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - merge blocked ===== >> "%L%"
-        ) else (
-            del /q "!BSFILE!" 2>nul
-        )
-    )
+    set "HOLDMERGE=-BranchOnly"
+    echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - merge blocked ===== >> "%L%"
 )
 echo ===== GIT PUSH board !B! %DATE% %TIME% - merge hold: [!HOLDMERGE!] ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\publish_branch.ps1" -LogPath "%L%" -BoardId "!B!" -RepoPath "%GOPS_REPO%" !HOLDMERGE!
