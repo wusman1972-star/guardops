@@ -308,7 +308,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\lock_
 start "CODE" "%~dp0Code.bat"
 exit
 :wait_stopped
-goto loop
+echo ===== LINE HALTED after board !B! %DATE% %TIME% - a stop fired above; this window will not start another board ===== >> "%L%"
+echo.
+echo ***********************************************
+echo  LINE HALTED after board !B!.
+echo  A stop fired above, so no next job will start.
+echo  Fix the cause, then start a fresh window.
+echo ***********************************************
+echo.
+exit
 :wait
 REM hole 782 retired this step (reached into the retired repo): pr_stamp_gap_check.ps1
 timeout /t 10 /nobreak >nul
