@@ -104,16 +104,16 @@ async function run() {
   lines.push(`  console.log occurrences: ${consoleLogOccurrences} (must be 0)`);
   lines.push(`  PASS: ${pwOccurrences === 0 && tokenWrites >= 1 && consoleLogOccurrences === 0}`);
 
-  lines.push('');
-  lines.push('Overall: ' + (
-    authRes.status === 200 && hasToken &&
+  const overall = authRes.status === 200 && hasToken &&
     rpcRes.status === 200 && lineNos.join(',') === '1,2,3,4,5,6,7' &&
     rpcNoAuth.status !== 200 &&
-    pwOccurrences === 0 && tokenWrites >= 1 && consoleLogOccurrences === 0
-      ? 'ALL PASS' : 'FAIL'));
+    pwOccurrences === 0 && tokenWrites >= 1 && consoleLogOccurrences === 0;
+  lines.push('');
+  lines.push('Overall: ' + (overall ? 'ALL PASS' : 'FAIL'));
 
   fs.writeFileSync(OUT_FILE, lines.join('\n') + '\n');
   console.log('Proof written to ' + OUT_FILE);
+  if (!overall) process.exitCode = 1;
 }
 
 run().catch(e => { console.error(e); process.exit(1); });

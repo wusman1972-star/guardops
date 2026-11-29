@@ -311,7 +311,7 @@
         headers:{'apikey':APIKEY,'Content-Type':'application/json'},
         body:JSON.stringify({email:email,password:pass})
       }).then(function(r){
-        return r.json().then(function(data){return{ok:r.ok,data:data};});
+        return r.json().then(function(data){return{ok:r.ok,status:r.status,data:data};});
       }).then(function(res){
         if(res.ok){
           var d=res.data;
@@ -319,11 +319,16 @@
           localStorage.setItem(SKEY,JSON.stringify(d));
           location.reload();
         }else{
-          document.getElementById('serr').textContent=
-            (res.data&&res.data.error_description)||'Wrong email or password.';
+          var msg;
+          if(res.status>=500){
+            msg='The sign-in service is currently unavailable. Please try again later.';
+          }else{
+            msg=(res.data&&(res.data.error_description||res.data.msg))||'Wrong email or password.';
+          }
+          document.getElementById('serr').textContent=msg;
         }
       }).catch(function(){
-        document.getElementById('serr').textContent='Wrong email or password.';
+        document.getElementById('serr').textContent='Cannot reach the sign-in service. Check your connection.';
       });
     });
     return;
