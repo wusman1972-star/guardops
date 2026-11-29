@@ -135,9 +135,20 @@ if errorlevel 1 (
 REM --- Pre-review commit: stage migrations/ and tools/, commit before CR sees dirty files ---
 set "HOLDMERGE="
 set "HOLDFILE=%GOPS_REPO%\tools\held_branch.txt"
+set "BSFILE=%GOPS_REPO%\tools\held_backslash.txt"
 if exist "!HOLDFILE!" (
     set "HOLDMERGE=-BranchOnly"
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists until full-branch review is clean ===== >> "%L%"
+)
+if exist "!BSFILE!" (
+    for %%Z in ("!BSFILE!") do (
+        if %%~zZ gtr 0 (
+            set "HOLDMERGE=-BranchOnly"
+            echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior backslash hold persists ===== >> "%L%"
+        ) else (
+            del /q "!BSFILE!" 2>nul
+        )
+    )
 )
 echo ===== PRE-REVIEW COMMIT board !B! %DATE% %TIME% ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\pre_review_commit.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
@@ -256,6 +267,16 @@ if "!SEVSTOP!"=="0" if not defined SEVBAD (
 if exist "!HOLDFILE!" (
     set "HOLDMERGE=-BranchOnly"
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists, merge blocked ===== >> "%L%"
+)
+if exist "!BSFILE!" (
+    for %%Z in ("!BSFILE!") do (
+        if %%~zZ gtr 0 (
+            set "HOLDMERGE=-BranchOnly"
+            echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - merge blocked ===== >> "%L%"
+        ) else (
+            del /q "!BSFILE!" 2>nul
+        )
+    )
 )
 echo ===== GIT PUSH board !B! %DATE% %TIME% - merge hold: [!HOLDMERGE!] ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\publish_branch.ps1" -LogPath "%L%" -BoardId "!B!" -RepoPath "%GOPS_REPO%" !HOLDMERGE!

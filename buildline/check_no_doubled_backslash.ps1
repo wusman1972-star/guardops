@@ -49,11 +49,22 @@ try {
         }
     }
 
-    if ($heldFiles.Count -eq 0) { exit 0 }
+    # Backslash hold uses its own marker - never touches tools\held_branch.txt
+    $holdFile = Join-Path $RepoPath 'tools\held_backslash.txt'
 
-    # Set the same merge hold the severity gate uses: write held_branch.txt
-    $holdFile = Join-Path $RepoPath 'tools\held_branch.txt'
-    "board-$BoardId" | Set-Content -LiteralPath $holdFile -Encoding UTF8
+    if ($heldFiles.Count -eq 0) {
+        if (Test-Path -LiteralPath $holdFile) {
+            $existing = [System.IO.File]::ReadAllText($holdFile).Trim()
+            Remove-Item -LiteralPath $holdFile -Force
+            if ($existing -ne '') {
+                Stamp ('===== BACKSLASH HOLD CLEARED board ' + $BoardId + ' ' + (& $ts) + ' - held_backslash.txt deleted, zero doubled backslashes found =====')
+                Write-Host ('Backslash hold cleared - held_backslash.txt deleted')
+            }
+        }
+        exit 0
+    }
+
+    "board-$BoardId hold: $($heldFiles -join ', ')" | Set-Content -LiteralPath $holdFile -Encoding UTF8
     Stamp ('===== BACKSLASH HOLD SET board ' + $BoardId + ' ' + (& $ts) + ' - merge held - ' + ($heldFiles -join ', ') + ' =====')
 
     # File a hole via guardops.hole_log using psql
@@ -65,10 +76,16 @@ try {
     $sql    = "SELECT guardops.hole_log('$safeT','$safeW','OPEN',null,$BoardId,'B',null,'$srcRef',null);"
 
     try {
-        $raw    = & 'C:\Users\T480\scoop\apps\postgresql\current\bin\psql.exe' $env:LOCK_DB_URL -t -A -c $sql 2>&1
-        $holeId = ($raw -join '').Trim()
-        Stamp ('===== BACKSLASH HOLE FILED board ' + $BoardId + ' ' + (& $ts) + ' - hole ' + $holeId + ' =====')
-        Write-Host ('Doubled-backslash hold set - hole ' + $holeId + ' filed')
+        $raw      = & 'C:\Users\T480\scoop\apps\postgresql\current\bin\psql.exe' $env:LOCK_DB_URL -t -A -c $sql 2>&1
+        $psqlExit = $LASTEXITCODE
+        $holeId   = ($raw -join '').Trim()
+        if ($psqlExit -ne 0 -or $holeId -eq '' -or $holeId -match '^ERROR') {
+            Stamp ('===== BACKSLASH HOLE FAILED board ' + $BoardId + ' ' + (& $ts) + ' - psql exit ' + $psqlExit + ': ' + $holeId + ' =====')
+            Write-Host ('Doubled-backslash hold set - hole filing failed: ' + $holeId)
+        } else {
+            Stamp ('===== BACKSLASH HOLE FILED board ' + $BoardId + ' ' + (& $ts) + ' - hole ' + $holeId + ' =====')
+            Write-Host ('Doubled-backslash hold set - hole ' + $holeId + ' filed')
+        }
     } catch {
         Stamp ('===== BACKSLASH HOLE FAILED board ' + $BoardId + ' ' + (& $ts) + ' - ' + $_ + ' =====')
         Write-Host ('Doubled-backslash hold set - hole filing failed: ' + $_)
