@@ -81,6 +81,9 @@ END;
 $function$
 ;
 
+REVOKE ALL ON FUNCTION guardops.plan_given_add(bigint, text[], text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION guardops.plan_given_add(bigint, text[], text[]) TO service_role;
+
 CREATE OR REPLACE FUNCTION guardops.job_verdict(p_job_id bigint)
  RETURNS TABLE(kind text, what text, proof text)
  LANGUAGE plpgsql
