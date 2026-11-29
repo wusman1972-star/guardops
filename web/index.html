@@ -286,7 +286,48 @@
   var job=qp('job');
   var tok=session();
 
-  if(!tok){wall('Sign in to see this report.');return;}
+  if(!tok){
+    document.getElementById('gwall').innerHTML=
+      '<form id="sform" style="max-width:22rem;margin:2rem 0">'
+      +'<p style="margin:0 0 1.1rem;font-size:.88rem;color:var(--ink-soft)">Sign in to see this report.</p>'
+      +'<input id="semail" type="email" placeholder="Email" autocomplete="username" required '
+      +'style="display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;'
+      +'border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);'
+      +'font-family:inherit;font-size:.9rem">'
+      +'<input id="spass" type="password" placeholder="Password" autocomplete="current-password" required '
+      +'style="display:block;width:100%;padding:.55rem .75rem;margin:0 0 .9rem;'
+      +'border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);'
+      +'font-family:inherit;font-size:.9rem">'
+      +'<button type="submit" class="order" style="display:inline-block">Sign in</button>'
+      +'<p id="serr" style="margin:.7rem 0 0;font-size:.82rem;color:var(--ink-faint)"></p>'
+      +'</form>';
+    document.getElementById('sform').addEventListener('submit',function(e){
+      e.preventDefault();
+      var email=document.getElementById('semail').value;
+      var pass=document.getElementById('spass').value;
+      document.getElementById('serr').textContent='';
+      fetch(BASE+'/auth/v1/token?grant_type=password',{
+        method:'POST',
+        headers:{'apikey':APIKEY,'Content-Type':'application/json'},
+        body:JSON.stringify({email:email,password:pass})
+      }).then(function(r){
+        return r.json().then(function(data){return{ok:r.ok,data:data};});
+      }).then(function(res){
+        if(res.ok){
+          var d=res.data;
+          if(!d.expires_at)d.expires_at=Math.floor(Date.now()/1000)+(d.expires_in||3600);
+          localStorage.setItem(SKEY,JSON.stringify(d));
+          location.reload();
+        }else{
+          document.getElementById('serr').textContent=
+            (res.data&&res.data.error_description)||'Wrong email or password.';
+        }
+      }).catch(function(){
+        document.getElementById('serr').textContent='Wrong email or password.';
+      });
+    });
+    return;
+  }
   if(!customer||!job){wall('No customer or job in the URL.');return;}
 
   fetch(BASE+'/rest/v1/rpc/page_for_customer',{
