@@ -135,14 +135,9 @@ if errorlevel 1 (
 REM --- Pre-review commit: stage migrations/ and tools/, commit before CR sees dirty files ---
 set "HOLDMERGE="
 set "HOLDFILE=%GOPS_REPO%\tools\held_branch.txt"
-set "BSFILE=%GOPS_REPO%\tools\held_backslash.txt"
 if exist "!HOLDFILE!" (
     set "HOLDMERGE=-BranchOnly"
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists until full-branch review is clean ===== >> "%L%"
-)
-if exist "!BSFILE!" (
-    set "HOLDMERGE=-BranchOnly"
-    echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior backslash hold persists ===== >> "%L%"
 )
 echo ===== PRE-REVIEW COMMIT board !B! %DATE% %TIME% ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\pre_review_commit.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
@@ -155,8 +150,19 @@ if errorlevel 1 (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\lock_release.ps1" >nul 2>&1
     goto wait_stopped
 )
-echo board-!B! held: backslash scan has not completed>"!BSFILE!"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\check_no_doubled_backslash.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
+REM --- Empty-job stop: a commit that changed no source file never reaches the review ---
+set "WORKCHANGED=NOTHING"
+for /f "delims=" %%W in ('git -C "%GOPS_REPO%" diff --name-only HEAD~1 HEAD ^| findstr /v /b "tools/"') do set "WORKCHANGED=CHANGED"
+echo ===== WORKER CHANGE CHECK board !B! %DATE% %TIME% - !WORKCHANGED! ===== >> "%L%"
+if "!WORKCHANGED!"=="NOTHING" (
+    echo ===== WORKER CHANGED NOTHING board !B! %DATE% %TIME% - no file outside tools/ changed in this commit - LINE STOPPED ===== >> "%L%"
+    set "REFUSAL_TITLE=Worker changed nothing board !B! - line stopped"
+    set "REFUSAL_DETAIL=The commit for board !B! changed no file outside tools/. The worker reported success without writing any source file. No review, no push, no next job."
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\file_refusal.ps1"
+    echo ===== LOCK RELEASE board !B! %DATE% %TIME% ===== >> "%L%"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\lock_release.ps1" >nul 2>&1
+    goto wait_stopped
+)
 echo ===== CR REVIEW board !B! %DATE% %TIME% ===== >> "%L%"
 call "%~dp0cr_review.bat" "!B!"
 set "CR_EXIT=!ERRORLEVEL!"
@@ -263,10 +269,11 @@ if exist "!HOLDFILE!" (
     set "HOLDMERGE=-BranchOnly"
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists, merge blocked ===== >> "%L%"
 )
-if exist "!BSFILE!" (
-    set "HOLDMERGE=-BranchOnly"
-    echo ===== BACKSLASH HOLD FILE ACTIVE board !B! %DATE% %TIME% - merge blocked ===== >> "%L%"
-)
+REM --- Backslash verdict: computed from the committed bytes, defaults to HELD ---
+set "BSVERDICT=HELD"
+for /f "delims=" %%V in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\backslash_verdict.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"') do set "BSVERDICT=%%V"
+echo ===== BACKSLASH VERDICT board !B! %DATE% %TIME% - !BSVERDICT! ===== >> "%L%"
+if not "!BSVERDICT!"=="CLEAN" set "HOLDMERGE=-BranchOnly"
 echo ===== GIT PUSH board !B! %DATE% %TIME% - merge hold: [!HOLDMERGE!] ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\publish_branch.ps1" -LogPath "%L%" -BoardId "!B!" -RepoPath "%GOPS_REPO%" !HOLDMERGE!
 echo ===== FETCH REAL MASTER board !B! %DATE% %TIME% ===== >> "%L%"

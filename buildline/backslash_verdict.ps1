@@ -11,9 +11,17 @@ function Stamp { param($msg)
 $ts = { (Get-Date).ToString('MM/dd/yyyy HH:mm:ss') }
 
 try {
-    Set-Location $RepoPath
+    Set-Location -LiteralPath $RepoPath
+    $top = (& git rev-parse --show-toplevel 2>&1 | Out-String).Trim()
+    $topN  = ($top -replace '/','\').TrimEnd('\')
+    $wantN = ($RepoPath -replace '/','\').TrimEnd('\')
+    if ($LASTEXITCODE -ne 0 -or $top -eq '' -or $topN -ne $wantN) {
+        Stamp ('===== BACKSLASH VERDICT board ' + $BoardId + ' ' + (& $ts) + ' - wrong or missing git repository - wanted ' + $RepoPath + ' got ' + $top + ' =====')
+        Write-Output 'HELD'
+        exit 0
+    }
 
-    $raw = & git diff --name-only origin/master HEAD -- migrations/ . 2>&1
+    $raw = & git diff --name-only --diff-filter=d origin/master HEAD -- migrations/ 2>&1
     if ($LASTEXITCODE -ne 0) {
         Stamp ('===== BACKSLASH VERDICT board ' + $BoardId + ' ' + (& $ts) + ' - git diff failed: ' + ($raw -join ' ') + ' =====')
         Write-Output 'HELD'
