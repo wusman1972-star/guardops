@@ -1,0 +1,4 @@
+﻿
+========== BACKSLASH HOLD board 12347_proof_0131 11/29/2026 09:48:48 - C:\Users\T480\Desktop\guardops-install\migrations\0131_line_3_looks_for_held_work.sql has 24 doubled backslash(es) ==========
+===== BACKSLASH HOLD SET board 12347_proof_0131 11/29/2026 09:48:48 - merge held - C:\Users\T480\Desktop\guardops-install\migrations\0131_line_3_looks_for_held_work.sql (24) =====
+===== BACKSLASH HOLE FILED board 12347_proof_0131 11/29/2026 09:48:53 - hole psql: error: connection to server at "localhost" (::1), port 5432 failed: Connection refused (0x0000274D/10061)	Is the server running on that host and accepting TCP/IP connections?connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused (0x0000274D/10061)	Is the server running on that host and accepting TCP/IP connections? =====

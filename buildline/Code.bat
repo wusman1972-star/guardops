@@ -150,6 +150,7 @@ if errorlevel 1 (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\lock_release.ps1" >nul 2>&1
     goto wait_stopped
 )
+powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\check_no_doubled_backslash.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
 echo ===== CR REVIEW board !B! %DATE% %TIME% ===== >> "%L%"
 call "%~dp0cr_review.bat" "!B!"
 set "CR_EXIT=!ERRORLEVEL!"
