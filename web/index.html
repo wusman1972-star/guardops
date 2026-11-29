@@ -266,7 +266,9 @@
   function renderP2(lines,map){
     var j=parseJobLine((map[1]||{}).body||'');
     var html=jobStrip(j);
-    lines.forEach(function(l){
+    [4,5,3,6,7].forEach(function(n){
+      var l=map[n];
+      if(!l)return;
       var hasProof=l.proof&&l.proof.trim()&&l.proof.trim()!=='nothing to prove';
       html+='<p class="sect">'+esc(l.heading)+'</p>';
       html+='<div class="ev'+(hasProof?' flag':'')+'"><div class="ev-head">'
