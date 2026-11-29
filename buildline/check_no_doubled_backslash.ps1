@@ -25,12 +25,17 @@ try {
         $files = @($raw | Where-Object { $_.Trim() -ne '' })
     }
 
+    $scanFailed = $false
     $heldFiles = @()
 
     foreach ($f in $files) {
         $rel  = $f.Trim()
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $RepoPath $rel }
-        if (-not (Test-Path -LiteralPath $full)) { continue }
+        if (-not (Test-Path -LiteralPath $full)) {
+            Stamp ('===== BACKSLASH CHECK SKIPPED board ' + $BoardId + ' ' + (& $ts) + ' - file not found: ' + $rel + ' =====')
+            $scanFailed = $true
+            continue
+        }
 
         try {
             $content = [System.IO.File]::ReadAllText($full)
@@ -46,6 +51,7 @@ try {
             }
         } catch {
             Stamp ('===== BACKSLASH CHECK ERROR board ' + $BoardId + ' ' + (& $ts) + ' - cannot read ' + $rel + ': ' + $_ + ' =====')
+            $scanFailed = $true
         }
     }
 
@@ -53,6 +59,10 @@ try {
     $holdFile = Join-Path $RepoPath 'tools\held_backslash.txt'
 
     if ($heldFiles.Count -eq 0) {
+        if ($scanFailed) {
+            Stamp ('===== BACKSLASH HOLD KEPT board ' + $BoardId + ' ' + (& $ts) + ' - hold kept, scan incomplete =====')
+            exit 0
+        }
         if (Test-Path -LiteralPath $holdFile) {
             $existing = [System.IO.File]::ReadAllText($holdFile).Trim()
             Remove-Item -LiteralPath $holdFile -Force
