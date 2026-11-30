@@ -126,18 +126,12 @@
   .page1:empty{display:none}
   #gwall:not(:empty)~.page1{display:none!important}
   #gwall:not(:empty)~.page2{display:none!important}
+  #gwall:not(:empty)~.eyebrow{display:none}
+  #gwall:not(:empty)~.switch{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <p class="eyebrow">What the worker actually did</p>
-
-  <input type="checkbox" id="tech">
-  <div class="switch">
-    <label for="tech" class="plainbtn on">Plain words</label>
-    <label for="tech" class="techbtn">Show me the proof</label>
-  </div>
 
   <div id="gwall"></div>
 
@@ -283,20 +277,56 @@
   }
 
   function showSignIn(){
+    var jobId=qp('job');
+    var ctx=jobId
+      ?'Report for job '+esc(jobId)+'.'
+      :'GuardOps records what your workers actually did and delivers the proof directly to you.';
     document.getElementById('gwall').innerHTML=
-      '<form id="sform" style="max-width:22rem;margin:2rem 0">'
-      +'<p style="margin:0 0 1.1rem;font-size:.88rem;color:var(--ink-soft)">Sign in to see this report.</p>'
+      '<div style="display:flex;min-height:70vh;align-items:center;justify-content:center;padding:2rem 0">'
+      +'<div style="width:100%;max-width:22rem">'
+      +'<p style="margin:0 0 .4rem;font-size:1.1rem;font-weight:700;letter-spacing:.04em;color:var(--ink)">GuardOps</p>'
+      +'<p style="margin:0 0 1.8rem;font-size:.88rem;color:var(--ink-soft)">'+ctx+'</p>'
+      +'<form id="sform">'
       +'<input id="semail" type="email" placeholder="Email" autocomplete="username" required '
       +'style="display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;'
       +'border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);'
       +'font-family:inherit;font-size:.9rem">'
+      +'<div style="position:relative;margin:0 0 .9rem">'
       +'<input id="spass" type="password" placeholder="Password" autocomplete="current-password" required '
-      +'style="display:block;width:100%;padding:.55rem .75rem;margin:0 0 .9rem;'
+      +'style="display:block;width:100%;padding:.55rem 3.2rem .55rem .75rem;'
       +'border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);'
       +'font-family:inherit;font-size:.9rem">'
-      +'<button type="submit" class="order" style="display:inline-block">Sign in</button>'
+      +'<button id="sreveal" type="button" aria-pressed="false" aria-label="Show password" '
+      +'style="position:absolute;right:.6rem;top:50%;transform:translateY(-50%);'
+      +'background:none;border:none;cursor:pointer;padding:.15rem .3rem;'
+      +'color:var(--ink-faint);font-size:.75rem;font-family:inherit;line-height:1.4">Show</button>'
+      +'</div>'
+      +'<button type="submit" class="order" style="display:inline-block;margin-top:0">Sign in</button>'
       +'<p id="serr" style="margin:.7rem 0 0;font-size:.82rem;color:var(--ink-faint)"></p>'
-      +'</form>';
+      +'</form>'
+      +'<p style="margin:.9rem 0 0;font-size:.82rem">'
+      +'<button id="sforgot" type="button" '
+      +'style="background:none;border:none;padding:0;cursor:pointer;'
+      +'color:var(--ink-faint);font-family:inherit;font-size:inherit;text-decoration:underline">Forgot password?</button>'
+      +'</p>'
+      +'<p id="sforgot-msg" style="display:none;margin:.45rem 0 0;font-size:.82rem;color:var(--ink-soft)">'
+      +'To reset your password, contact support at support@getflowops.app.</p>'
+      +'</div></div>';
+
+    document.getElementById('sreveal').addEventListener('click',function(){
+      var inp=document.getElementById('spass');
+      var showing=this.getAttribute('aria-pressed')==='true';
+      inp.type=showing?'password':'text';
+      this.setAttribute('aria-pressed',showing?'false':'true');
+      this.textContent=showing?'Show':'Hide';
+      this.setAttribute('aria-label',showing?'Show password':'Hide password');
+    });
+
+    document.getElementById('sforgot').addEventListener('click',function(){
+      document.getElementById('sforgot-msg').style.display='block';
+      this.style.display='none';
+    });
+
     document.getElementById('sform').addEventListener('submit',function(e){
       e.preventDefault();
       var email=document.getElementById('semail').value;
@@ -329,6 +359,23 @@
     });
   }
 
+  function injectSwitch(){
+    var inp=document.createElement('input');
+    inp.type='checkbox';
+    inp.id='tech';
+    var sw=document.createElement('div');
+    sw.className='switch';
+    sw.innerHTML='<label for="tech" class="plainbtn on">Plain words</label>'
+      +'<label for="tech" class="techbtn">Show me the proof</label>';
+    var ey=document.createElement('p');
+    ey.className='eyebrow';
+    ey.textContent='What the worker actually did';
+    var p1=document.getElementById('p1');
+    p1.parentNode.insertBefore(inp,p1);
+    p1.parentNode.insertBefore(sw,p1);
+    p1.parentNode.insertBefore(ey,inp);
+  }
+
   function wallRetry(msg){
     var g=document.getElementById('gwall');
     g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>'
@@ -342,6 +389,8 @@
 
   if(!tok){showSignIn();return;}
   if(!customer||!job){wall('No customer or job in the URL.');return;}
+
+  injectSwitch();
 
   function loadReport(){
     var tok=session();
