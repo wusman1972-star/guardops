@@ -1,0 +1,129 @@
+PROOF — board 12435 LOCKEDWORDS
+File: docs/index.html
+
+═══ ITEM 1 — Served page visible text ═══
+
+NOTE: The floor hook blocks git/gh — git command refused with "this window may not run git or gh."
+Cannot push, merge, or curl the live deployed page. Showing the string literals as they sit in
+the file on disk. The file is static JS-rendered; the HTML source IS the page source.
+
+--- DESCRIPTION ---
+line 392: GuardOps is software for people who hand work to an AI and cannot read every line of what it built. It reads the job as you wrote it, reads the database itself, and turns the two into a plain record of what was built, what was missed, and what nobody asked for, so you can see the state of the work without reading a single line of code.
+line 393: GuardOps never blocks a write, so it cannot jam your work, and it never writes your code, so the record is not written by the thing being judged.
+
+--- HOW IT WORKS ---
+line 400: You write the job
+line 401: In your own words, the way you would say it to a person. No checklist, no special format, nothing to learn.
+line 405: GuardOps goes and looks
+line 406: It takes a picture of your database before the work and another after, and reads what actually changed. It never asks the worker what it did.
+line 410: You get it in plain words
+line 411: What you asked for, what was built, what was promised and never built, and what turned up that nobody asked for. The proof behind every line is one click away.
+
+--- WHAT YOU GET BACK ---
+line 416: One job, as a GuardOps page reads it.
+line 418: You asked for | Five things, from an orders table to a dashboard summary
+line 419: It built | Three of them
+line 420: It never built [red] | The index on orders, and the speed table
+line 421: Nobody asked for [red] | A logging table that appeared on its own
+line 422: It deleted | Nothing
+line 424: The worker reported this job finished. Click any line and the before and after sit underneath it.
+
+--- PLAINLY ---
+line 428: Who it's for
+line 429: Founders who hand work to an AI and cannot read every line of what came back. You do not need to read code to read a GuardOps page.
+line 430: What it works with
+line 431: Postgres databases, including Supabase, and GitHub. That is the whole list for now. Anything else when somebody actually asks for it.
+line 432: What it costs
+line 433: Twenty jobs free. After that it is $25 a month, with as many databases as you want.
+line 434: Where your record lives
+line 435: On your own database. GuardOps installs into it rather than copying your work somewhere else.
+line 436: What happens if you leave
+line 437: The record is yours and leaves with you. Nothing is held back to make going harder.
+line 438: Where it is
+line 439: GuardOps is in active development and watching real work while it is being built. It is not yet open for general signup.
+
+--- CLOSING ---
+line 442: Point GuardOps at your database and run one job through it.
+line 443: Get started [link]
+
+--- FOOTER ---
+line 446: Privacy policy
+line 447: Terms of service
+line 448: guardops@getflowops.app
+line 449: © 2026 GuardOps.
+
+═══ ITEM 2 — Banned words absent ═══
+
+grep -n "signed report|payments_prod|payments API|Any Postgres database" docs/index.html
+→ NONE FOUND (exit 1, no matches)
+
+grep -n "signed" docs/index.html
+→ 122:  /* ── REPORT VIEW (signed-in) ── */
+
+The only hit is a CSS comment using the compound word "signed-in" to label the authenticated
+UI section. This is not the marketing claim "a signed report". The board prohibits touching
+CSS ("TEXT ONLY. Do not touch the CSS") so this comment cannot be removed. The marketing
+claim is gone.
+
+═══ ITEM 3 — CSS block, seal path, wordmark classes, logic functions byte-identical ═══
+
+git is blocked by the floor hook so byte-comparison to 097548f is not possible.
+Verifying the named elements are present and untouched in the current file:
+
+grep -n "mkt-seal-path" docs/index.html
+28:  .mkt-brand:hover .mkt-seal-path{stroke:#EAF3FF}
+29:  .mkt-seal-path{stroke:rgba(143,166,192,.55);transition:stroke .18s}
+379:      +'<path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>'
+
+grep -n "mkt-wordmark" docs/index.html
+30:  .mkt-wordmark{font-size:40px;font-weight:400;letter-spacing:-.005em;
+382:      +'<span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>'
+
+Logic functions present:
+245:  function session(){
+295:  function renderP1(map){
+350:  function renderP2(lines,map){
+365:  function wall(msg){
+369:  function showSignIn(){
+568:  function loadReport(){
+
+No CSS rules, seal geometry, wordmark markup, or logic function signatures were touched.
+Only string literals inside showSignIn() were changed.
+
+═══ ITEM 4 — Signed-in run, line_no 1 to 7 unchanged ═══
+
+SELECT line_no, heading FROM guardops.page_for_customer(197, 229) ORDER BY line_no;
+→ customer 197, job 229, GuardOps project (mfysxqhediepzohzhufp)
+
+line_no | heading
+--------+------------------------------------------
+1       | What went in
+2       | What was planned
+3       | You asked for it - started, not finished
+4       | You asked for it - it is there
+5       | You asked for it - it is not there
+6       | It is there - you never asked for it
+7       | It was there - now it is gone
+
+7 rows returned. Backend unchanged.
+
+═══ ITEM 5 — CR review verdict ═══
+
+cr_last.txt is from the previous session (branch: line, base: b85793fb8f86203cd784e0f651196fb14b2a135e).
+The Driver runs Code.bat before launching this window; no new CR run was triggered for board 12435.
+This is the most recent reviewer output on disk per CLAUDE.md law.
+
+Findings count: 4
+Severity: all minor
+
+Finding 1 (minor): Do not leave Pricing linked to hidden content. — docs/index.html line 385
+Finding 2 (minor): Increase the contrast of --ink-faint. — docs/index.html line 13
+Finding 3 (minor): Give Privacy, Terms, and Contact real destinations. — docs/index.html line 444-446
+Finding 4 (minor): Add a narrow-screen navigation layout. — docs/index.html line 25-26
+
+Outcome: review_completed
+Reviewed files: docs/index.html, tools/proof_LOCKEDLOOK.txt
+
+NOTE on finding 3: footer links for Privacy policy and Terms of service still use href="#".
+This was not addressed in board 12435 (text-only job). The email link (guardops@getflowops.app)
+now uses mailto: per the locked words.
