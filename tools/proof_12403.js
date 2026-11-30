@@ -3,7 +3,7 @@ const fs = require('fs');
 const https = require('https');
 
 const CREDS_FILE = 'C:\\Users\\T480\\Desktop\\first_signin.txt';
-const HTML_FILE = 'web/index.html';
+const HTML_FILE = 'docs/index.html';
 const OUT_FILE = 'tools/proof_12403.txt';
 
 const APIKEY = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
@@ -98,7 +98,7 @@ async function run() {
   const tokenWrites = (html.match(/localStorage\.setItem/g) || []).length;
   const consoleLogOccurrences = (html.match(/console\.log/g) || []).length;
   lines.push('');
-  lines.push('Step 4 — grep web/index.html');
+  lines.push('Step 4 — grep docs/index.html');
   lines.push(`  password occurrences in file: ${pwOccurrences} (must be 0)`);
   lines.push(`  localStorage.setItem occurrences: ${tokenWrites} (token written only to localStorage)`);
   lines.push(`  console.log occurrences: ${consoleLogOccurrences} (must be 0)`);
