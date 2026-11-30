@@ -120,5 +120,47 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
   </div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  var sb = supabase.createClient(
+    'https://mfysxqhediepzohzhufp.supabase.co',
+    'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf'
+  );
+
+  var jobEl = document.getElementById('job');
+  var step3 = jobEl.closest('.step');
+  var startBtn = step3.querySelector('button');
+
+  step3.classList.remove('waiting');
+  jobEl.disabled = false;
+  startBtn.disabled = false;
+
+  startBtn.addEventListener('click', function () {
+    try { localStorage.setItem('guardops_plan', jobEl.value); } catch (e) {}
+    sb.auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: 'https://guardops.getflowops.app/start.html' }
+    });
+  });
+
+  sb.auth.getSession().then(function (result) {
+    var session = result.data && result.data.session;
+    if (!session) return;
+
+    try {
+      var saved = localStorage.getItem('guardops_plan');
+      if (saved !== null) jobEl.value = saved;
+    } catch (e) {}
+
+    var dbEl = document.getElementById('db');
+    var step2 = dbEl.closest('.step');
+    step2.classList.remove('waiting');
+    dbEl.disabled = false;
+    step2.querySelector('button').disabled = false;
+  });
+}());
+</script>
 </body>
 </html>
