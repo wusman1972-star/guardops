@@ -282,11 +282,7 @@
     document.getElementById('gwall').innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>';
   }
 
-  var customer=qp('customer');
-  var job=qp('job');
-  var tok=session();
-
-  if(!tok){
+  function showSignIn(){
     document.getElementById('gwall').innerHTML=
       '<form id="sform" style="max-width:22rem;margin:2rem 0">'
       +'<p style="margin:0 0 1.1rem;font-size:.88rem;color:var(--ink-soft)">Sign in to see this report.</p>'
@@ -331,27 +327,53 @@
         document.getElementById('serr').textContent='Cannot reach the sign-in service. Check your connection.';
       });
     });
-    return;
   }
+
+  function wallRetry(msg){
+    var g=document.getElementById('gwall');
+    g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>'
+      +'<button id="gretry" class="order" type="button" style="margin-top:.6rem">Retry</button>';
+    document.getElementById('gretry').addEventListener('click',loadReport);
+  }
+
+  var customer=qp('customer');
+  var job=qp('job');
+  var tok=session();
+
+  if(!tok){showSignIn();return;}
   if(!customer||!job){wall('No customer or job in the URL.');return;}
 
-  fetch(BASE+'/rest/v1/rpc/page_for_customer',{
-    method:'POST',
-    headers:{
-      'apikey':APIKEY,
-      'Authorization':'Bearer '+tok,
-      'Content-Type':'application/json'
-    },
-    body:JSON.stringify({p_customer:Number(customer),p_job_id:Number(job)})
-  }).then(function(r){
-    if(!r.ok)return r.text().then(function(){wall('Sign in to see this report.');});
-    return r.json().then(function(lines){
-      var map={};
-      lines.forEach(function(l){map[l.line_no]=l;});
-      renderP1(map);
-      renderP2(lines,map);
-    });
-  }).catch(function(){wall('Sign in to see this report.');});
+  function loadReport(){
+    var tok=session();
+    if(!tok){showSignIn();return;}
+    fetch(BASE+'/rest/v1/rpc/page_for_customer',{
+      method:'POST',
+      headers:{
+        'apikey':APIKEY,
+        'Authorization':'Bearer '+tok,
+        'Content-Type':'application/json'
+      },
+      body:JSON.stringify({p_customer:Number(customer),p_job_id:Number(job)})
+    }).then(function(r){
+      if(!r.ok){
+        if(r.status===401||r.status===403){
+          localStorage.removeItem(SKEY);
+          showSignIn();
+        }else{
+          wallRetry('Could not load the report.');
+        }
+        return;
+      }
+      return r.json().then(function(lines){
+        var map={};
+        lines.forEach(function(l){map[l.line_no]=l;});
+        renderP1(map);
+        renderP2(lines,map);
+      });
+    }).catch(function(){wallRetry('Could not load the report.');});
+  }
+
+  loadReport();
 }());
 </script>
 </body>
