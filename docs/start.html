@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GuardOps — Get started</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+<style>
+body{margin:0;background:#0A0A0C;color:#EAF3FF;font-family:'Jost',system-ui,sans-serif;font-weight:300;-webkit-font-smoothing:antialiased}
+a{color:#6E9BD6;text-decoration:none;transition:color .2s ease}
+a:hover{color:#EAF3FF}
+.seal svg path{stroke:rgba(143,166,192,.55);transition:stroke .3s ease}
+.seal:hover svg path{stroke:#EAF3FF}
+.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:#FF4D3D;border-radius:50%;transform:translate(-50%,-50%)}
+.label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
+.body{font-size:1.0625rem;font-weight:300;line-height:1.7;color:rgba(143,166,192,.75)}
+.head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
+.rule{border-top:1px solid rgba(143,166,192,.14)}
+.pip{width:11px;height:11px;box-sizing:border-box;border-radius:50%;background:#FF4D3D;flex:0 0 auto;margin-top:0.45rem}
+.pip.open{background:transparent;border:2px solid #FF4D3D;width:11px;height:11px}
+.stem{flex:1 1 auto;width:1px;background:rgba(143,166,192,.25);margin-top:0.5rem}
+.step{display:flex;flex-direction:column;gap:0.9rem;flex:1 1 auto;min-width:0}
+.waiting{opacity:.45}
+.btn{font-family:inherit;font-size:1.0625rem;font-weight:400;min-height:52px;padding:0.9rem 1.5rem;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#6E9BD6;border:1px solid rgba(110,155,214,.45);transition:border-color .2s ease,color .2s ease}
+.btn-now{cursor:pointer}
+.btn-now:hover{border-color:#6E9BD6;color:#EAF3FF}
+.btn:disabled{cursor:not-allowed}
+.field{font-family:inherit;font-size:1.0625rem;font-weight:300;width:100%;max-width:28rem;box-sizing:border-box;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF}
+textarea.field{min-height:150px;line-height:1.7;resize:vertical}
+.small{font-size:0.9375rem;font-weight:300;line-height:1.6;color:rgba(143,166,192,.6)}
+*:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div style="display:flex;flex-direction:column">
+
+  <div style="padding:4rem 3rem 0">
+    <div style="max-width:46rem;margin:0 auto;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;column-gap:2rem">
+      <a href="#home" class="seal" style="display:flex;align-items:center;gap:1rem;color:#EAF3FF">
+        <svg width="62" height="62" viewBox="0 0 132 132" role="img" aria-label="GuardOps" style="flex:0 0 auto">
+          <path d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"></path>
+          <rect x="52" y="50" width="28" height="28" fill="#FF4D3D"></rect>
+        </svg>
+        <span style="font-size:2.5rem;font-weight:400;letter-spacing:-0.005em;line-height:1;white-space:nowrap">Guard<span style="position:relative;display:inline-block">O<span class="dot"></span></span>ps</span>
+      </a>
+      <span style="display:flex;align-items:center;gap:2rem;font-size:1.0625rem;font-weight:300;white-space:nowrap">
+        <a href="#pricing">Pricing</a>
+        <a href="#login">Log in</a>
+      </span>
+    </div>
+  </div>
+
+  <div style="padding:3rem 3rem 2.5rem">
+    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem">
+      <h1 style="margin:0;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Three steps, and it starts watching.</h1>
+      <p class="body" style="margin:0">Your first twenty jobs are free.</p>
+    </div>
+  </div>
+
+  <div class="rule" style="padding:3rem">
+    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:0">
+
+      <div style="display:flex;gap:1.75rem;padding-bottom:3rem">
+        <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
+          <span class="pip"></span>
+          <span class="stem"></span>
+        </div>
+        <div class="step">
+          <div class="head">Sign in</div>
+          <div><button type="button" class="btn btn-now">Sign in with GitHub</button></div>
+          <div class="small">No GitHub? <a href="#email">Use your email</a>.</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:1.75rem;padding-bottom:3rem">
+        <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
+          <span class="pip"></span>
+          <span class="stem"></span>
+        </div>
+        <div class="step waiting">
+          <label for="db" class="head">Point it at your database</label>
+          <div class="small">The one your AI builds in. Your code and your data never leave it.</div>
+          <input id="db" name="db" type="text" class="field" placeholder="postgresql://..." autocomplete="off" disabled>
+          <div><button type="button" class="btn" disabled>Connect</button></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:1.75rem">
+        <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
+          <span class="pip open"></span>
+        </div>
+        <div class="step waiting">
+          <label for="job" class="head">Say what you are building</label>
+          <div class="small">Your own words. A new line for each thing you want built.</div>
+          <textarea id="job" name="job" class="field" disabled></textarea>
+          <div><button type="button" class="btn" disabled>Start</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="rule" style="padding:3rem">
+    <div style="max-width:46rem;margin:0 auto">
+      <div class="body" style="margin:0">Then go and build. As work lands in your database, GuardOps tells you what was built, what never got built, and what turned up that nobody asked for. You never have to come back and ask it.</div>
+    </div>
+  </div>
+
+  <div class="rule" style="padding:3rem">
+    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:1rem">
+      <div style="display:flex;flex-wrap:wrap;gap:2rem;font-size:0.9375rem">
+        <a href="#privacy">Privacy policy</a>
+        <a href="#terms">Terms of service</a>
+        <a href="#contact">guardops@getflowops.app</a>
+      </div>
+      <div style="font-size:0.9375rem;color:rgba(143,166,192,.45)">&copy; 2026 GuardOps.</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
