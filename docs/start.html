@@ -54,7 +54,7 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
 
   <div style="padding:3rem 3rem 2.5rem">
     <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem">
-      <h1 style="margin:0;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Three steps, and it starts watching.</h1>
+      <h1 style="margin:0;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Two steps, and it starts watching.</h1>
       <p class="body" style="margin:0">Your first twenty jobs are free.</p>
     </div>
   </div>
@@ -68,22 +68,11 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
           <span class="stem"></span>
         </div>
         <div class="step">
-          <div class="head">Sign in</div>
-          <div><button type="button" class="btn btn-now">Sign in with GitHub</button></div>
-          <div class="small">No GitHub? <a href="#email">Use your email</a>.</div>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:1.75rem;padding-bottom:3rem">
-        <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
-          <span class="pip"></span>
-          <span class="stem"></span>
-        </div>
-        <div class="step waiting">
-          <label for="db" class="head">Point it at your database</label>
-          <div class="small">The one your AI builds in. Your code and your data never leave it.</div>
-          <input id="db" name="db" type="text" class="field" placeholder="postgresql://..." autocomplete="off" disabled>
-          <div><button type="button" class="btn" disabled>Connect</button></div>
+          <label for="job" class="head">Paste the plan your AI gave you</label>
+          <div class="small">Whatever list it wrote of what it is about to build. Straight in, as it came. We keep the build honest against it.</div>
+          <textarea id="job" name="job" class="field"></textarea>
+          <div><button type="button" class="btn btn-now" id="start">Start with GitHub</button></div>
+          <div class="small">That signs you in and saves what you typed.</div>
         </div>
       </div>
 
@@ -91,11 +80,11 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
         <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
           <span class="pip open"></span>
         </div>
-        <div class="step waiting">
-          <label for="job" class="head">Say what you are building</label>
-          <div class="small">Your own words. A new line for each thing you want built.</div>
-          <textarea id="job" name="job" class="field" disabled></textarea>
-          <div><button type="button" class="btn" disabled>Start</button></div>
+        <div class="step waiting" id="step2">
+          <label for="db" class="head">Point it at your database</label>
+          <div class="small">The one your AI builds in. GuardOps puts its own tables in there to hold your record. It reads your tables and never changes them, and nothing is copied anywhere else.</div>
+          <input id="db" name="db" type="text" class="field" placeholder="postgresql://..." autocomplete="off" disabled>
+          <div><button type="button" class="btn" id="connect" disabled>Connect</button></div>
         </div>
       </div>
 
@@ -120,47 +109,37 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
   </div>
 
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
-  var sb = supabase.createClient(
-    'https://mfysxqhediepzohzhufp.supabase.co',
-    'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf'
-  );
+  var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
+  var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
+  var BACK = 'https://guardops.getflowops.app/start.html';
+  var sb = window.supabase.createClient(URL_, KEY_);
 
-  var jobEl = document.getElementById('job');
-  var step3 = jobEl.closest('.step');
-  var startBtn = step3.querySelector('button');
+  function keep(v) { try { localStorage.setItem('guardops_plan', v); } catch (e) {} }
+  function kept() { try { return localStorage.getItem('guardops_plan') || ''; } catch (e) { return ''; } }
 
-  step3.classList.remove('waiting');
-  jobEl.disabled = false;
-  startBtn.disabled = false;
+  var job = document.getElementById('job');
+  var start = document.getElementById('start');
+  var step2 = document.getElementById('step2');
+  var db = document.getElementById('db');
+  var connect = document.getElementById('connect');
 
-  startBtn.addEventListener('click', function () {
-    try { localStorage.setItem('guardops_plan', jobEl.value); } catch (e) {}
-    sb.auth.signInWithOAuth({
-      provider: 'github',
-      options: { redirectTo: 'https://guardops.getflowops.app/start.html' }
-    });
+  start.addEventListener('click', function () {
+    keep(job.value);
+    sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: BACK } });
   });
 
-  sb.auth.getSession().then(function (result) {
-    var session = result.data && result.data.session;
-    if (!session) return;
-
-    try {
-      var saved = localStorage.getItem('guardops_plan');
-      if (saved !== null) jobEl.value = saved;
-    } catch (e) {}
-
-    var dbEl = document.getElementById('db');
-    var step2 = dbEl.closest('.step');
+  sb.auth.getSession().then(function (r) {
+    if (!r || !r.data || !r.data.session) return;
+    if (!job.value) job.value = kept();
     step2.classList.remove('waiting');
-    dbEl.disabled = false;
-    step2.querySelector('button').disabled = false;
+    db.disabled = false;
+    connect.disabled = false;
+    start.textContent = 'Save the plan';
   });
-}());
+})();
 </script>
 </body>
 </html>
