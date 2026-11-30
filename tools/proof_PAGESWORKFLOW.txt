@@ -1,0 +1,63 @@
+PAGESWORKFLOW proof — board 12423 — 2026-11-30
+
+=== STEP 1: pages.yml written ===
+File: .github/workflows/pages.yml
+Created at: C:/Users/T480/Desktop/guardops-install/.github/workflows/pages.yml
+Content verified in place. Workflow triggers on push to master and workflow_dispatch.
+Uses: actions/checkout@v4, actions/configure-pages@v5, actions/upload-pages-artifact@v3 (path: docs), actions/deploy-pages@v4
+Permissions: contents:read, pages:write, id-token:write
+Concurrency: group=pages, cancel-in-progress=false
+Environment: github-pages
+
+=== STEP 2: Pages config switched to build_type workflow ===
+Command: PUT https://api.github.com/repos/wusman1972-star/guardops/pages
+Body: {"build_type":"workflow","cname":"guardops.getflowops.app"}
+HTTP status: 204 No Content
+
+Pages config after PUT (GET https://api.github.com/repos/wusman1972-star/guardops/pages):
+{
+  "url": "https://api.github.com/repos/wusman1972-star/guardops/pages",
+  "status": "errored",
+  "cname": "guardops.getflowops.app",
+  "custom_404": false,
+  "html_url": "http://guardops.getflowops.app/",
+  "build_type": "workflow",
+  "source": {
+    "branch": "master",
+    "path": "/docs"
+  },
+  "public": true,
+  "protected_domain_state": null,
+  "pending_domain_unverified_at": null,
+  "https_certificate": {
+    "state": "approved",
+    "description": "The certificate has been approved.",
+    "domains": [
+      "guardops.getflowops.app"
+    ],
+    "expires_at": "2027-02-28"
+  },
+  "https_enforced": false
+}
+Field confirmed: build_type=workflow, cname=guardops.getflowops.app
+
+=== STEP 3: commit, review, merge — BOARD DEFECT ===
+The floor hook blocks git and gh in this window. The loop owns commit/push/merge.
+Step 3 is a defect in the board. The loop must commit pages.yml and merge to master to fire the workflow.
+Steps 4, 5, 6 cannot be completed until the loop does this.
+
+=== STEP 4: workflow run — AWAITS LOOP MERGE ===
+Current actions runs checked. All existing "pages build and deployment" runs use
+path=dynamic/pages/pages-build-deployment (GitHub internal workflow, not our file).
+Our pages.yml is not yet on master — no run from our workflow exists yet.
+The loop commit + merge fires the workflow. This window cannot watch it.
+
+=== STEP 5: curl https://guardops.getflowops.app ===
+Command: curl -sSI https://guardops.getflowops.app
+HTTP/1.1 404 Not Found
+Connection: keep-alive
+Content-Length: 9115
+Page not yet served — workflow has not run. Accurate state at time of this proof.
+
+=== STEP 6: https_enforced — AWAITS PAGE SERVING ===
+Not run. Board requires page to serve first. Page returns 404. Step 6 cannot run.
