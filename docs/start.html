@@ -82,7 +82,7 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
         </div>
         <div class="step waiting" id="step2">
           <label for="db" class="head">Point it at your database</label>
-          <div class="small">The one your AI builds in. GuardOps puts its own tables in there to hold your record. It reads your tables and never changes them, and nothing is copied anywhere else.</div>
+          <div class="small">Not open yet. When it is: the one your AI builds in. GuardOps puts its own tables in there to hold your record, reads your tables and never changes them, and nothing is copied anywhere else.</div>
           <input id="db" name="db" type="text" class="field" placeholder="postgresql://..." autocomplete="off" disabled>
           <div><button type="button" class="btn" id="connect" disabled>Connect</button></div>
         </div>
@@ -122,10 +122,6 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
 
   var job = document.getElementById('job');
   var start = document.getElementById('start');
-  var step2 = document.getElementById('step2');
-  var db = document.getElementById('db');
-  var connect = document.getElementById('connect');
-
   start.addEventListener('click', function () {
     keep(job.value);
     sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: BACK } });
@@ -134,10 +130,8 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
   sb.auth.getSession().then(function (r) {
     if (!r || !r.data || !r.data.session) return;
     if (!job.value) job.value = kept();
-    step2.classList.remove('waiting');
-    db.disabled = false;
-    connect.disabled = false;
-    start.textContent = 'Save the plan';
+    start.textContent = 'Plan saved';
+    start.disabled = true;
   });
 })();
 </script>
