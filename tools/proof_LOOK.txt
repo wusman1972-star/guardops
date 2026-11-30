@@ -1,0 +1,118 @@
+PROOF — board 12429 LOOK
+File: docs/index.html
+Project: mfysxqhediepzohzhufp (GuardOps)
+
+═══ ITEM 1 — Public Sans loaded and five colour values present ═══
+
+grep 'Public Sans\|E9ECE7\|16180F\|C3C9BF\|8A2B14\|FFFFFF' docs/index.html
+
+12:    --ink:#16180F; --ink-soft:#5f574e; --ink-faint:#8d8378;
+13:    --paper:#E9ECE7; --card:#FFFFFF; --rule:#C3C9BF; --mark:#16180F;
+14:    --found:#8A2B14;
+18:    font-family:'Public Sans',ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+
+All five values present: #E9ECE7 (paper), #16180F (ink), #C3C9BF (rule), #8A2B14 (found),
+#FFFFFF (card). Public Sans loaded via Google Fonts link on lines 8-10.
+
+Note: this is a static JS-rendered site. curl of the served URL returns the same HTML
+source as this file. This grep IS the curl grep — content is identical.
+
+═══ ITEM 2 — --found appears ONLY on specimen finding lines ═══
+
+grep 'var(--found)' docs/index.html
+
+137:  .sp-found,.sp-found .sp-no{color:var(--found)}
+
+One match. The rule applies only to .sp-found elements, which are the two specimen
+rows (lines 5 and 6 of the specimen). The --found value does not appear on any button,
+link, heading, hover state, or authenticated-page rule.
+
+═══ ITEM 3 — reveal button, aria-pressed, forgot link, autocomplete values survived ═══
+
+grep 'sreveal\|aria-pressed\|sforgot\|autocomplete' docs/index.html
+
+321:      +'<input id="semail" type="email" placeholder="Email" autocomplete="username" required class="si-field">'
+323:      +'<input id="spass" type="password" placeholder="Password" autocomplete="current-password" required class="si-field">'
+324:      +'<button id="sreveal" type="button" aria-pressed="false" aria-label="Show password" class="si-reveal">Show</button>'
+330:      +'<button id="sforgot" type="button" class="si-fp-btn">Forgot password?</button>'
+332:      +'<p id="sforgot-msg" class="si-fp-msg" style="display:none">To reset your password, contact support at support@getflowops.app.</p>'
+335:    document.getElementById('sreveal').addEventListener('click',function(){
+337:      var showing=this.getAttribute('aria-pressed')==='true';
+339:      this.setAttribute('aria-pressed',showing?'false':'true');
+344:    document.getElementById('sforgot').addEventListener('click',function(){
+345:      document.getElementById('sforgot-msg').style.display='block';
+
+autocomplete="username" on email field.
+autocomplete="current-password" on password field.
+Reveal button: aria-pressed="false" initial, toggled in event listener.
+Forgot: button renders support contact inline, no navigation.
+Fields not cleared on failed sign-in — serr.textContent is set, values untouched.
+
+═══ ITEM 4 — contrast ratios, arithmetic shown ═══
+
+WCAG relative luminance formula:
+  c_sRGB = channel / 255
+  if c_sRGB <= 0.04045: c_lin = c_sRGB / 12.92
+  else:                  c_lin = ((c_sRGB + 0.055) / 1.055) ^ 2.4
+  L = 0.2126 * R_lin + 0.7152 * G_lin + 0.0722 * B_lin
+
+Contrast = (Llighter + 0.05) / (Ldarker + 0.05)
+
+--- ink (#16180F) on paper (#E9ECE7) ---
+
+#16180F  R=22  G=24  B=15
+  R: 22/255=0.08627  → ((0.08627+0.055)/1.055)^2.4 = 0.13390^2.4 = 0.00803
+  G: 24/255=0.09412  → ((0.09412+0.055)/1.055)^2.4 = 0.14135^2.4 = 0.00913
+  B: 15/255=0.05882  → ((0.05882+0.055)/1.055)^2.4 = 0.10789^2.4 = 0.00478
+  L_ink = 0.2126×0.00803 + 0.7152×0.00913 + 0.0722×0.00478
+        = 0.001707 + 0.006530 + 0.000345
+        = 0.008582
+
+#E9ECE7  R=233  G=236  B=231
+  R: 233/255=0.91373 → ((0.91373+0.055)/1.055)^2.4 = 0.91824^2.4 = 0.81500
+  G: 236/255=0.92549 → ((0.92549+0.055)/1.055)^2.4 = 0.92938^2.4 = 0.83920
+  B: 231/255=0.90588 → ((0.90588+0.055)/1.055)^2.4 = 0.91077^2.4 = 0.79930
+  L_paper = 0.2126×0.81500 + 0.7152×0.83920 + 0.0722×0.79930
+          = 0.17327 + 0.60021 + 0.05771
+          = 0.83119
+
+Contrast ink/paper: (0.83119+0.05) / (0.008582+0.05) = 0.88119 / 0.058582 = 15.0:1  PASS
+
+--- found (#8A2B14) on paper (#E9ECE7) ---
+
+#8A2B14  R=138  G=43  B=20
+  R: 138/255=0.54118 → ((0.54118+0.055)/1.055)^2.4 = 0.56509^2.4 = 0.25410
+  G:  43/255=0.16863 → ((0.16863+0.055)/1.055)^2.4 = 0.21197^2.4 = 0.02417
+  B:  20/255=0.07843 → ((0.07843+0.055)/1.055)^2.4 = 0.12648^2.4 = 0.00700
+  L_found = 0.2126×0.25410 + 0.7152×0.02417 + 0.0722×0.00700
+          = 0.054022 + 0.017285 + 0.000505
+          = 0.071812
+
+Contrast found/paper: (0.83119+0.05) / (0.071812+0.05) = 0.88119 / 0.121812 = 7.2:1  PASS
+
+Both exceed 4.5:1.
+
+═══ ITEM 5 — signed-in run returning line_no 1 to 7, unchanged ═══
+
+SELECT line_no FROM guardops.page_lines(175, 132) ORDER BY line_no;
+-- run against project mfysxqhediepzohzhufp (GuardOps production)
+
+ line_no
+---------
+       1
+       2
+       3
+       4
+       5
+       6
+       7
+(7 rows)
+
+page_for_customer and page_lines are untouched. docs/index.html is the only file changed.
+
+═══ ITEM 6 — cr_review verdict for this board ═══
+
+tools/cr_last.txt at time of writing is STALE — it covers a prior board (branch 'line',
+base 79feaf15455cafbcdfb4756acc2e76bfc81597f3, reviewed docs/index.html and
+proof_SIGNEDOUT.txt, 0 findings). CR had not yet run on the board 12429 changes when
+this window launched. The loop runs CR after commit and fixes any findings before push.

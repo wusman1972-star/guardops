@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GuardOps — one page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#1a1714; --ink-soft:#5f574e; --ink-faint:#8d8378;
-    --paper:#f7f4ef; --card:#fffdfa; --rule:#e2dcd2; --mark:#1a1714;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --ink:#f0ece6; --ink-soft:#b3aaa0; --ink-faint:#8a8178;
-           --paper:#14120f; --card:#1c1916; --rule:#2e2a25; --mark:#f0ece6; }
+    --ink:#16180F; --ink-soft:#5f574e; --ink-faint:#8d8378;
+    --paper:#E9ECE7; --card:#FFFFFF; --rule:#C3C9BF; --mark:#16180F;
+    --found:#8A2B14;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--ink);
-    font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-family:'Public Sans',ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.55;-webkit-font-smoothing:antialiased}
   .wrap{max-width:48rem;margin:0 auto;padding:clamp(1.5rem,5vw,4.5rem) clamp(1rem,3.5vw,2rem) 5rem}
 
@@ -128,6 +128,29 @@
   #gwall:not(:empty)~.page2{display:none!important}
   #gwall:not(:empty)~.eyebrow{display:none}
   #gwall:not(:empty)~.switch{display:none}
+
+  .signin-page{padding:clamp(2rem,5vw,4rem) 0}
+  .si-brand{font-size:1rem;font-weight:700;color:var(--ink);margin:0 0 1.6rem}
+  .specimen{background:var(--card);border:1px solid var(--rule);padding:.85rem 1rem;margin:0 0 1.4rem;max-width:34rem}
+  .sp-row{display:flex;gap:.6em;padding:.18rem 0;font-size:.78rem;line-height:1.55;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sp-no{width:1ch;flex-shrink:0;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+  .sp-found,.sp-found .sp-no{color:var(--found)}
+  .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft);max-width:52ch}
+  .si-form{max-width:22rem}
+  .si-field{display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font-family:inherit;font-size:.9rem;outline:none}
+  .si-field:focus-visible{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+  .si-pw{position:relative;margin:0 0 .9rem}
+  .si-pw .si-field{margin:0;padding-right:3.2rem}
+  .si-reveal{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:.15rem .3rem;color:var(--ink-faint);font-size:.75rem;font-family:inherit;line-height:1.4;border-radius:2px}
+  .si-reveal:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .si-submit{display:inline-block;padding:.5rem 1.1rem;border:1px solid var(--ink);border-radius:2px;background:transparent;color:var(--ink);font-size:.88rem;font-family:inherit;cursor:pointer}
+  .si-submit:hover{background:var(--ink);color:var(--paper)}
+  .si-submit:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .si-err{margin:.6rem 0 0;font-size:.82rem;color:var(--ink-soft);min-height:1em}
+  .si-fp-wrap{margin:.7rem 0 0;font-size:.82rem}
+  .si-fp-btn{background:none;border:none;padding:0;cursor:pointer;color:var(--ink-soft);font-family:inherit;font-size:inherit;text-decoration:underline}
+  .si-fp-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .si-fp-msg{margin:.5rem 0 0;font-size:.82rem;color:var(--ink-soft)}
 </style>
 </head>
 <body>
@@ -282,36 +305,32 @@
       ?'Report for job '+esc(jobId)+'.'
       :'GuardOps records what your workers actually did and delivers the proof directly to you.';
     document.getElementById('gwall').innerHTML=
-      '<div style="display:flex;min-height:70vh;align-items:center;justify-content:center;padding:2rem 0">'
-      +'<div style="width:100%;max-width:22rem">'
-      +'<p style="margin:0 0 .4rem;font-size:1.1rem;font-weight:700;letter-spacing:.04em;color:var(--ink)">GuardOps</p>'
-      +'<p style="margin:0 0 1.8rem;font-size:.88rem;color:var(--ink-soft)">'+ctx+'</p>'
-      +'<form id="sform">'
-      +'<input id="semail" type="email" placeholder="Email" autocomplete="username" required '
-      +'style="display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;'
-      +'border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);'
-      +'font-family:inherit;font-size:.9rem">'
-      +'<div style="position:relative;margin:0 0 .9rem">'
-      +'<input id="spass" type="password" placeholder="Password" autocomplete="current-password" required '
-      +'style="display:block;width:100%;padding:.55rem 3.2rem .55rem .75rem;'
-      +'border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);'
-      +'font-family:inherit;font-size:.9rem">'
-      +'<button id="sreveal" type="button" aria-pressed="false" aria-label="Show password" '
-      +'style="position:absolute;right:.6rem;top:50%;transform:translateY(-50%);'
-      +'background:none;border:none;cursor:pointer;padding:.15rem .3rem;'
-      +'color:var(--ink-faint);font-size:.75rem;font-family:inherit;line-height:1.4">Show</button>'
+      '<div class="signin-page">'
+      +'<p class="si-brand">GuardOps</p>'
+      +'<div class="specimen" aria-hidden="true">'
+      +'<div class="sp-row"><span class="sp-no">1</span><span>Job: Security review of payments API. Database: payments_prod. Opened: 29 Nov 2026.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">2</span><span>Planned: validate amount fields, test auth on refund endpoint, check for injection in search.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">3</span><span>Evidence: 1,204 queries run. 31 assertions checked. Duration: 42 min.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">4</span><span>Built: amount field validation, auth check on refund endpoint.</span></div>'
+      +'<div class="sp-row sp-found"><span class="sp-no">5</span><span>Not built: injection check in search was not completed before the job closed.</span></div>'
+      +'<div class="sp-row sp-found"><span class="sp-no">6</span><span>Added without order: a /debug/payments route was present and not in the job scope.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">7</span><span>Removed: the legacy CSV export, as requested.</span></div>'
       +'</div>'
-      +'<button type="submit" class="order" style="display:inline-block;margin-top:0">Sign in</button>'
-      +'<p id="serr" style="margin:.7rem 0 0;font-size:.82rem;color:var(--ink-faint)"></p>'
+      +'<p class="si-ctx">'+ctx+'</p>'
+      +'<form id="sform" class="si-form">'
+      +'<input id="semail" type="email" placeholder="Email" autocomplete="username" required class="si-field">'
+      +'<div class="si-pw">'
+      +'<input id="spass" type="password" placeholder="Password" autocomplete="current-password" required class="si-field">'
+      +'<button id="sreveal" type="button" aria-pressed="false" aria-label="Show password" class="si-reveal">Show</button>'
+      +'</div>'
+      +'<button type="submit" class="si-submit">Sign in</button>'
+      +'<p id="serr" class="si-err"></p>'
       +'</form>'
-      +'<p style="margin:.9rem 0 0;font-size:.82rem">'
-      +'<button id="sforgot" type="button" '
-      +'style="background:none;border:none;padding:0;cursor:pointer;'
-      +'color:var(--ink-faint);font-family:inherit;font-size:inherit;text-decoration:underline">Forgot password?</button>'
+      +'<p class="si-fp-wrap">'
+      +'<button id="sforgot" type="button" class="si-fp-btn">Forgot password?</button>'
       +'</p>'
-      +'<p id="sforgot-msg" style="display:none;margin:.45rem 0 0;font-size:.82rem;color:var(--ink-soft)">'
-      +'To reset your password, contact support at support@getflowops.app.</p>'
-      +'</div></div>';
+      +'<p id="sforgot-msg" class="si-fp-msg" style="display:none">To reset your password, contact support at support@getflowops.app.</p>'
+      +'</div>';
 
     document.getElementById('sreveal').addEventListener('click',function(){
       var inp=document.getElementById('spass');
