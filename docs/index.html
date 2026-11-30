@@ -3,33 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GuardOps — one page</title>
+<title>GuardOps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <style>
   :root{
-    --ink:#16180F; --ink-soft:#5f574e; --ink-faint:#8d8378;
-    --paper:#E9ECE7; --card:#FFFFFF; --rule:#C3C9BF; --mark:#16180F;
-    --found:#8A2B14;
+    --bg:#0A0A0C;--ink:#EAF3FF;--ink-soft:rgba(143,166,192,.75);
+    --ink-faint:rgba(143,166,192,.6);--rule:rgba(143,166,192,.14);
+    --link:#6E9BD6;--mark:#EAF3FF;
+    --paper:#0A0A0C;--card:#111116;--found:#FF4D3D;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--paper);color:var(--ink);
-    font-family:'Public Sans',ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.55;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:48rem;margin:0 auto;padding:clamp(1.5rem,5vw,4.5rem) clamp(1rem,3.5vw,2rem) 5rem}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Jost',ui-sans-serif,sans-serif;
+    font-size:17px;font-weight:300;line-height:1.7;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:46rem;margin:0 auto;padding:0 clamp(1rem,3.5vw,2rem) 5rem}
 
-  .eyebrow{font-size:clamp(1rem,2.6vw,1.25rem);letter-spacing:.1em;text-transform:uppercase;
-    color:var(--ink);font-weight:600;margin:0 0 1.1rem}
-  h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:400;
-    font-size:clamp(1.02rem,2.4vw,1.22rem);line-height:1.5;margin:0 0 .6rem;
-    color:var(--ink-soft);max-width:36rem}
-  .aside{margin:0 0 1.9rem;color:var(--ink-faint);font-size:.88rem;max-width:34rem}
+  /* ── MARKETING PAGE ── */
+  .mkt-bar{display:grid;grid-template-columns:auto auto;justify-content:space-between;
+    align-items:center;column-gap:2rem;padding:1.5rem 0}
+  .mkt-brand{display:flex;align-items:center;gap:.9rem;text-decoration:none;color:inherit}
+  .mkt-brand:hover .mkt-seal-path{stroke:#EAF3FF}
+  .mkt-seal-path{stroke:rgba(143,166,192,.55);transition:stroke .18s}
+  .mkt-wordmark{font-size:40px;font-weight:400;letter-spacing:-.005em;
+    white-space:nowrap;line-height:1}
+  .mkt-o{position:relative;display:inline-block}
+  .mkt-odot{display:inline-block;width:.19em;height:.19em;border-radius:50%;
+    background:#FF4D3D;position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%)}
+  .mkt-nav{display:flex;gap:2rem;align-items:center}
+  .mkt-nav a{color:var(--link);text-decoration:none;font-size:17px;
+    font-weight:300;white-space:nowrap}
+  .mkt-nav a:hover{color:#EAF3FF}
 
+  .mkt-section{border-top:1px solid var(--rule);padding:2.4rem 0}
+  .mkt-section p{margin:0}
+  .mkt-label{font-size:13px;font-weight:400;letter-spacing:.22em;
+    color:var(--ink-faint);text-transform:uppercase;margin:0 0 1.6rem!important}
+  .mkt-desc{font-size:18px;font-weight:300;line-height:1.6;margin:0 0 .8rem!important}
+  .mkt-subline{color:var(--ink-soft)}
+
+  .mkt-steps{display:flex;flex-direction:column}
+  .mkt-step{display:grid;grid-template-columns:1.5rem 1fr;gap:0 1.2rem;
+    padding-bottom:3rem}
+  .mkt-step:last-child{padding-bottom:0}
+  .mkt-step-left{display:flex;flex-direction:column;align-items:center}
+  .mkt-dot{width:11px;height:11px;border-radius:50%;background:#FF4D3D;
+    flex-shrink:0;margin-top:.35rem}
+  .mkt-dot-hollow{width:11px;height:11px;border-radius:50%;
+    border:2px solid #FF4D3D;box-sizing:border-box;background:transparent;
+    flex-shrink:0;margin-top:.35rem}
+  .mkt-step-line{width:1px;background:var(--rule);flex:1;margin-top:4px}
+  .mkt-step-heading{font-size:17px;font-weight:400;margin:0 0 .5rem;line-height:1.4}
+  .mkt-step-body{color:var(--ink-soft);margin:0}
+
+  .mkt-record-setup{color:var(--ink-soft);margin:0 0 1.2rem!important}
+  .mkt-record{border-top:1px solid var(--rule)}
+  .mkt-record-row{display:grid;grid-template-columns:9rem 1fr;gap:.4rem 1.2rem;
+    padding:.7rem 0;border-bottom:1px solid var(--rule);font-size:17px}
+  .mkt-record-row.mkt-bad{color:#FF4D3D}
+  .mkt-record-label{font-size:13px;font-weight:400;letter-spacing:.08em;
+    color:var(--ink-faint);padding-top:.2rem;text-transform:uppercase}
+  .mkt-record-row.mkt-bad .mkt-record-label{color:#FF4D3D}
+
+  .mkt-q{font-size:17px;font-weight:400;margin:0 0 .4rem!important}
+  .mkt-a{color:var(--ink-soft);margin:0 0 1.5rem!important}
+  .mkt-a:last-child{margin-bottom:0!important}
+
+  .mkt-close{margin:0 0 .8rem!important}
+  a.mkt-cta{color:var(--link);text-decoration:none}
+  a.mkt-cta:hover{color:#EAF3FF}
+
+  .mkt-footer{border-top:1px solid var(--rule);padding:1.4rem 0 3rem;
+    font-size:13px;color:var(--ink-faint);display:flex;gap:1.5rem;
+    flex-wrap:wrap;align-items:center}
+  .mkt-footer a{color:var(--ink-faint);text-decoration:none}
+  .mkt-footer a:hover{color:#EAF3FF}
+
+  /* ── SIGN-IN PANEL ── */
+  .si-panel{border-top:1px solid var(--rule);padding:2.4rem 0}
+  .si-brand{font-size:17px;font-weight:400;color:var(--ink);margin:0 0 1.6rem}
+  .specimen{background:var(--card);border:1px solid var(--rule);
+    padding:.85rem 1rem;margin:0 0 1.4rem;max-width:34rem}
+  .sp-row{display:flex;gap:.6em;padding:.18rem 0;font-size:.78rem;
+    line-height:1.55;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sp-no{width:1ch;flex-shrink:0;color:var(--ink-faint);
+    font-variant-numeric:tabular-nums}
+  .sp-found,.sp-found .sp-no{color:var(--found)}
+  .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft);max-width:52ch}
+  .si-form{max-width:22rem}
+  .si-field{display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;
+    border:1px solid var(--rule);border-radius:2px;background:var(--card);
+    color:var(--ink);font-family:'Jost',sans-serif;font-size:.9rem;outline:none}
+  .si-field:focus-visible{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+  .si-field::placeholder{color:var(--ink-faint)}
+  .si-pw{position:relative;margin:0 0 .9rem}
+  .si-pw .si-field{margin:0;padding-right:3.2rem}
+  .si-reveal{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);
+    background:none;border:none;cursor:pointer;padding:.15rem .3rem;
+    color:var(--ink-soft);font-size:.75rem;font-family:'Jost',sans-serif;
+    line-height:1.4;border-radius:2px}
+  .si-reveal:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .si-submit{display:inline-block;padding:.5rem 1.1rem;
+    border:1px solid var(--ink);border-radius:2px;background:transparent;
+    color:var(--ink);font-size:.88rem;font-family:'Jost',sans-serif;cursor:pointer}
+  .si-submit:hover{background:var(--mark);color:var(--paper)}
+  .si-submit:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .si-err{margin:.6rem 0 0;font-size:.82rem;color:var(--ink-soft);min-height:1em}
+  .si-fp-wrap{margin:.7rem 0 0;font-size:.82rem}
+  .si-fp-btn{background:none;border:none;padding:0;cursor:pointer;
+    color:var(--ink-soft);font-family:'Jost',sans-serif;font-size:inherit;
+    text-decoration:underline}
+  .si-fp-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .si-fp-msg{margin:.5rem 0 0;font-size:.82rem;color:var(--ink-soft)}
+
+  /* ── REPORT VIEW (signed-in) ── */
   #tech{position:absolute;left:-9999px}
   .switch{display:inline-flex;border:1px solid var(--rule);border-radius:999px;
     overflow:hidden;margin:0 0 2.2rem;font-size:.8rem;background:var(--card)}
-  .switch label{padding:.42rem 1.05rem;cursor:pointer;color:var(--ink-soft);user-select:none}
+  .switch label{padding:.42rem 1.05rem;cursor:pointer;color:var(--ink-soft);
+    user-select:none}
   .switch label:hover{color:var(--ink)}
   .switch .on{background:var(--mark);color:var(--paper)}
   #tech:checked ~ .switch .plainbtn{background:transparent;color:var(--ink-soft)}
@@ -38,22 +133,23 @@
   #tech:checked ~ .page1{display:none}
   #tech:checked ~ .page2{display:block}
 
+  .eyebrow{font-size:clamp(1rem,2.6vw,1.25rem);letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink);font-weight:500;
+    margin:clamp(1.5rem,5vw,4.5rem) 0 1.1rem}
+
   .job{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
     padding:.9rem 0;margin:0 0 2.4rem;display:flex;flex-wrap:wrap;
     gap:.35rem 2rem;align-items:baseline;font-size:.84rem;color:var(--ink-soft)}
-  .job b{color:var(--ink);font-weight:600}
-  .ticket{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:.95rem;color:var(--ink);letter-spacing:.02em}
+  .job b{color:var(--ink);font-weight:500}
 
   .line{border-bottom:1px solid var(--rule);padding:1.6rem 0 1.6rem 1.1rem;
     border-left:2px solid transparent;margin-left:-1.1rem}
   .line.heed{border-left-color:var(--mark)}
   .line h2{font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;
-    color:var(--ink);font-weight:600;margin:0 0 .5rem}
-  .said{font-family:ui-serif,Georgia,serif;font-size:1rem;line-height:1.55;
-    margin:0 0 .5rem;color:var(--ink-soft)}
+    color:var(--ink);font-weight:500;margin:0 0 .5rem}
+  .said{font-size:1rem;line-height:1.6;margin:0 0 .5rem;color:var(--ink-soft)}
   .said:last-child{margin-bottom:0}
-  .said b{color:var(--ink);font-weight:600}
+  .said b{color:var(--ink);font-weight:500}
 
   .order{display:inline-block;margin-top:.7rem;padding:.38rem .9rem;
     border:1px solid var(--ink);border-radius:999px;background:transparent;
@@ -61,19 +157,17 @@
   .order:hover{background:var(--mark);color:var(--paper)}
   .order-note{display:none;margin-top:.6rem;font-size:.82rem;color:var(--ink-soft)}
 
-  .cols{display:grid;grid-template-columns:1fr 1px 1fr;gap:0 1.3rem;align-items:start}
+  .cols{display:grid;grid-template-columns:1fr 1px 1fr;gap:0 1.3rem;
+    align-items:start}
   .cols .divider{background:var(--rule);align-self:stretch}
   .cols h2{font-size:clamp(.78rem,2vw,1.05rem);margin-bottom:.6rem}
   .items{margin:0;padding:0;list-style:none}
   .items li{padding:.3rem 0}
-  .rcpt{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:.68rem;letter-spacing:.04em;color:var(--ink-faint)}
-  .what{font-family:ui-serif,Georgia,serif;
-    font-size:clamp(.86rem,1.9vw,1rem);color:var(--ink-soft)}
-  .items li.gone .what, .items li.gone .rcpt{color:var(--ink-faint);font-style:italic}
+  .what{font-size:clamp(.86rem,1.9vw,1rem);color:var(--ink-soft)}
+  .items li.gone .what{color:var(--ink-faint);font-style:italic}
 
   .sect{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;
-    color:var(--ink);font-weight:600;margin:2rem 0 .8rem;
+    color:var(--ink);font-weight:500;margin:2rem 0 .8rem;
     padding-bottom:.4rem;border-bottom:1px solid var(--rule)}
   .sect:first-of-type{margin-top:0}
   .sect span{float:right;font-weight:400;letter-spacing:.02em;
@@ -84,13 +178,7 @@
   .ev.flag{border-left:2px solid var(--mark)}
   .ev-head{display:flex;flex-wrap:wrap;gap:.3rem .9rem;align-items:baseline;
     margin:0 0 .75rem;padding-bottom:.6rem;border-bottom:1px solid var(--rule)}
-  .ev-head .r{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:.82rem;color:var(--ink);font-weight:600}
   .ev-head .t{font-size:.9rem;color:var(--ink-soft)}
-  .certainty{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
-    border:1px solid var(--rule);padding:.12rem .5rem;border-radius:2px;color:var(--ink-soft)}
-  .certainty.ran{border-color:var(--ink);color:var(--ink)}
-  .certainty.unknown{border-style:dashed;color:var(--ink-faint)}
   .ev dl{display:grid;grid-template-columns:7.5rem 1fr;gap:.35rem .9rem;margin:0}
   .ev dt{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
     color:var(--ink-faint);padding-top:.2rem}
@@ -98,7 +186,8 @@
     font-size:.74rem;line-height:1.6;color:var(--ink-soft);
     white-space:pre-wrap;overflow-wrap:anywhere}
   .ev dd.plain{font-family:inherit;font-size:.86rem}
-  @media (max-width:34rem){ .ev dl{grid-template-columns:1fr;gap:.1rem} .ev dt{padding-top:.5rem} }
+  @media (max-width:34rem){.ev dl{grid-template-columns:1fr;gap:.1rem}
+    .ev dt{padding-top:.5rem}}
 
   .change{display:grid;grid-template-columns:1fr 1px 1fr;gap:.4rem 1.1rem;
     margin:.2rem 0;align-items:start}
@@ -111,16 +200,17 @@
     text-decoration-thickness:1px}
   .change .now code{color:var(--ink)}
   .unchanged{font-size:.74rem;color:var(--ink-faint);margin:.5rem 0 0}
-  @media (max-width:34rem){ .change{grid-template-columns:1fr} .change .divider{height:1px} }
+  @media (max-width:34rem){.change{grid-template-columns:1fr}
+    .change .divider{height:1px}}
 
-  .notchecked{border:1px dashed var(--rule);border-radius:3px;padding:1rem 1.1rem;
-    margin:0;font-size:.86rem;color:var(--ink-soft)}
+  .notchecked{border:1px dashed var(--rule);border-radius:3px;
+    padding:1rem 1.1rem;margin:0;font-size:.86rem;color:var(--ink-soft)}
   .notchecked h3{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
     color:var(--ink);margin:0 0 .55rem}
   .notchecked ul{margin:0;padding-left:1.1rem}
   .notchecked li{padding:.12rem 0}
 
-  footer{margin-top:3rem;padding-top:1.3rem;border-top:1px solid var(--rule);
+  footer#ft{margin-top:3rem;padding-top:1.3rem;border-top:1px solid var(--rule);
     font-size:.8rem;color:var(--ink-faint)}
 
   .page1:empty{display:none}
@@ -128,29 +218,6 @@
   #gwall:not(:empty)~.page2{display:none!important}
   #gwall:not(:empty)~.eyebrow{display:none}
   #gwall:not(:empty)~.switch{display:none}
-
-  .signin-page{padding:clamp(2rem,5vw,4rem) 0}
-  .si-brand{font-size:1rem;font-weight:700;color:var(--ink);margin:0 0 1.6rem}
-  .specimen{background:var(--card);border:1px solid var(--rule);padding:.85rem 1rem;margin:0 0 1.4rem;max-width:34rem}
-  .sp-row{display:flex;gap:.6em;padding:.18rem 0;font-size:.78rem;line-height:1.55;color:var(--ink);font-variant-numeric:tabular-nums}
-  .sp-no{width:1ch;flex-shrink:0;color:var(--ink-faint);font-variant-numeric:tabular-nums}
-  .sp-found,.sp-found .sp-no{color:var(--found)}
-  .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft);max-width:52ch}
-  .si-form{max-width:22rem}
-  .si-field{display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font-family:inherit;font-size:.9rem;outline:none}
-  .si-field:focus-visible{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
-  .si-pw{position:relative;margin:0 0 .9rem}
-  .si-pw .si-field{margin:0;padding-right:3.2rem}
-  .si-reveal{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:.15rem .3rem;color:var(--ink-faint);font-size:.75rem;font-family:inherit;line-height:1.4;border-radius:2px}
-  .si-reveal:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .si-submit{display:inline-block;padding:.5rem 1.1rem;border:1px solid var(--ink);border-radius:2px;background:transparent;color:var(--ink);font-size:.88rem;font-family:inherit;cursor:pointer}
-  .si-submit:hover{background:var(--ink);color:var(--paper)}
-  .si-submit:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .si-err{margin:.6rem 0 0;font-size:.82rem;color:var(--ink-soft);min-height:1em}
-  .si-fp-wrap{margin:.7rem 0 0;font-size:.82rem}
-  .si-fp-btn{background:none;border:none;padding:0;cursor:pointer;color:var(--ink-soft);font-family:inherit;font-size:inherit;text-decoration:underline}
-  .si-fp-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .si-fp-msg{margin:.5rem 0 0;font-size:.82rem;color:var(--ink-soft)}
 </style>
 </head>
 <body>
@@ -304,8 +371,83 @@
     var ctx=jobId
       ?'Report for job '+esc(jobId)+'.'
       :'GuardOps records what your workers actually did and delivers the proof directly to you.';
+
     document.getElementById('gwall').innerHTML=
-      '<div class="signin-page">'
+      '<nav class="mkt-bar">'
+      +'<a class="mkt-brand" href="/">'
+      +'<svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">'
+      +'<path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>'
+      +'<rect x="52" y="50" width="28" height="28" fill="#FF4D3D"/>'
+      +'</svg>'
+      +'<span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>'
+      +'</a>'
+      +'<div class="mkt-nav">'
+      +'<a href="#pricing">Pricing</a>'
+      +'<a href="#" class="mkt-login-link">Log in</a>'
+      +'<a href="#" class="mkt-login-link">Get started</a>'
+      +'</div>'
+      +'</nav>'
+      +'<div id="mkt-content"'+(jobId?' style="display:none"':'')+'>'
+      +'<div class="mkt-section">'
+      +'<p class="mkt-desc">GuardOps records what your workers actually did and delivers the proof directly to you.</p>'
+      +'<p class="mkt-subline">Every job, every database, delivered as a signed report.</p>'
+      +'</div>'
+      +'<div class="mkt-section">'
+      +'<p class="mkt-label">How it works</p>'
+      +'<div class="mkt-steps">'
+      +'<div class="mkt-step">'
+      +'<div class="mkt-step-left"><span class="mkt-dot"></span><span class="mkt-step-line"></span></div>'
+      +'<div class="mkt-step-right"><p class="mkt-step-heading">Connect your database</p>'
+      +'<p class="mkt-step-body">Point GuardOps at the Postgres database your workers use. It reads what happened, not what was reported.</p>'
+      +'</div></div>'
+      +'<div class="mkt-step">'
+      +'<div class="mkt-step-left"><span class="mkt-dot"></span><span class="mkt-step-line"></span></div>'
+      +'<div class="mkt-step-right"><p class="mkt-step-heading">Workers run the job</p>'
+      +'<p class="mkt-step-body">They work normally. GuardOps captures every query run, every record touched, and every gap between what was planned and what was done.</p>'
+      +'</div></div>'
+      +'<div class="mkt-step">'
+      +'<div class="mkt-step-left"><span class="mkt-dot-hollow"></span></div>'
+      +'<div class="mkt-step-right"><p class="mkt-step-heading">You receive the proof</p>'
+      +'<p class="mkt-step-body">A signed report reaches you directly. What was built, what was not, and what appeared that nobody ordered.</p>'
+      +'</div></div>'
+      +'</div></div>'
+      +'<div class="mkt-section">'
+      +'<p class="mkt-label">What you get back</p>'
+      +'<p class="mkt-record-setup">Here is what a report on a security job looks like.</p>'
+      +'<div class="mkt-record">'
+      +'<div class="mkt-record-row"><span class="mkt-record-label">Job</span><span>Security review of payments API. Database: payments_prod. Opened: 29 Nov 2026.</span></div>'
+      +'<div class="mkt-record-row"><span class="mkt-record-label">Built</span><span>Amount field validation, auth check on refund endpoint.</span></div>'
+      +'<div class="mkt-record-row mkt-bad"><span class="mkt-record-label">Not built</span><span>Injection check in search was not completed before the job closed.</span></div>'
+      +'<div class="mkt-record-row mkt-bad"><span class="mkt-record-label">Added without order</span><span>A /debug/payments route was present and not in the job scope.</span></div>'
+      +'<div class="mkt-record-row"><span class="mkt-record-label">Removed</span><span>The legacy CSV export, as requested.</span></div>'
+      +'</div></div>'
+      +'<div class="mkt-section" id="pricing">'
+      +'<p class="mkt-label">Plainly</p>'
+      +'<p class="mkt-q">Who is it for?</p>'
+      +'<p class="mkt-a">Owners and managers who want a record they did not write themselves.</p>'
+      +'<p class="mkt-q">What does it work with?</p>'
+      +'<p class="mkt-a">Any Postgres database.</p>'
+      +'<p class="mkt-q">What does it cost?</p>'
+      +'<p class="mkt-a">Twenty jobs free, then $25 a month with as many databases as you want. Not per database.</p>'
+      +'<p class="mkt-q">Where does the record live?</p>'
+      +'<p class="mkt-a">In your Supabase database. You hold it.</p>'
+      +'<p class="mkt-q">What happens if you leave?</p>'
+      +'<p class="mkt-a">The record stays in your database. Nothing is locked in.</p>'
+      +'<p class="mkt-q">Where is it?</p>'
+      +'<p class="mkt-a">guardops.getflowops.app</p>'
+      +'</div>'
+      +'<div class="mkt-section">'
+      +'<p class="mkt-close">The proof shows up with the report, not days later.</p>'
+      +'<a href="#" class="mkt-cta mkt-login-link">Get started</a>'
+      +'</div>'
+      +'<footer class="mkt-footer">'
+      +'<a href="#">Privacy</a>'
+      +'<a href="#">Terms</a>'
+      +'<a href="#">Contact</a>'
+      +'<span>© 2026 GuardOps</span>'
+      +'</footer>'
+      +'</div>'
+      +'<div id="si-panel" class="si-panel" style="display:'+(jobId?'block':'none')+'">'
       +'<p class="si-brand">GuardOps</p>'
       +'<div class="specimen" aria-hidden="true">'
       +'<div class="sp-row"><span class="sp-no">1</span><span>Job: Security review of payments API. Database: payments_prod. Opened: 29 Nov 2026.</span></div>'
@@ -376,6 +518,16 @@
         document.getElementById('serr').textContent='Cannot reach the sign-in service. Check your connection.';
       });
     });
+
+    if(!jobId){
+      document.querySelectorAll('.mkt-login-link').forEach(function(a){
+        a.addEventListener('click',function(e){
+          e.preventDefault();
+          document.getElementById('mkt-content').style.display='none';
+          document.getElementById('si-panel').style.display='block';
+        });
+      });
+    }
   }
 
   function injectSwitch(){

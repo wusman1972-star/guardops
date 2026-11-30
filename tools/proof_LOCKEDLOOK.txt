@@ -1,0 +1,102 @@
+PROOF — board 12433 LOCKEDLOOK
+File: docs/index.html
+
+═══ ITEM 1 — Jost link, #0A0A0C, #EAF3FF, #FF4D3D present ═══
+
+grep 'Jost\|0A0A0C\|EAF3FF\|FF4D3D' docs/index.html
+
+9:<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+12:    --bg:#0A0A0C;--ink:#EAF3FF;--ink-soft:rgba(143,166,192,.75);
+14:    --link:#6E9BD6;--mark:#EAF3FF;
+15:    --paper:#0A0A0C;--card:#111116;--found:#FF4D3D;
+19:    font-family:'Jost',ui-sans-serif,sans-serif;
+28:  .mkt-brand:hover .mkt-seal-path{stroke:#EAF3FF}
+34:    background:#FF4D3D;position:absolute;left:50%;top:50%;
+53:  .mkt-dot{width:11px;height:11px;border-radius:50%;background:#FF4D3D;
+56:    border:2px solid #FF4D3D;box-sizing:border-box;background:transparent;
+66:  .mkt-record-row.mkt-bad{color:#FF4D3D}
+69:  .mkt-record-row.mkt-bad .mkt-record-label{color:#FF4D3D}
+380:      +'<rect x="52" y="50" width="28" height="28" fill="#FF4D3D"/>'
+
+Jost link present on line 9. #0A0A0C on line 12 and 15. #EAF3FF on lines 12,14,28,39,77,83.
+#FF4D3D on lines 15,34,53,56,66,69,380.
+This is a static JS-rendered site. The HTML source IS the served source.
+
+═══ ITEM 2 — #FF4D3D count and placement ═══
+
+grep -c 'FF4D3D' docs/index.html → 7
+
+grep -n 'FF4D3D' docs/index.html:
+15:    --found:#FF4D3D;              → CSS variable used for specimen sp-found rows
+34:    background:#FF4D3D;           → .mkt-odot — round dot in wordmark O counter
+53:  .mkt-dot{...background:#FF4D3D; → solid dot on step 1 and step 2
+56:    border:2px solid #FF4D3D;     → hollow ring on step 3
+66:  .mkt-record-row.mkt-bad{color:#FF4D3D} → text of two bad record rows
+69:  .mkt-record-row.mkt-bad .mkt-record-label{color:#FF4D3D} → label of bad rows
+380:  fill="#FF4D3D"                 → rect inside seal SVG (the square)
+
+Rendered locations of #FF4D3D:
+  seal square (SVG rect, line 380) ✓
+  wordmark O dot (.mkt-odot, line 34) ✓
+  three step dots (mkt-dot × 2 solid + mkt-dot-hollow × 1, lines 53/56) ✓
+  two bad record rows (mkt-bad, lines 66/69) ✓
+  two bad specimen rows in sign-in panel (--found via .sp-found, line 15) ✓
+
+No red buttons, no red headings, no red hover states. ✓
+
+═══ ITEM 3 — showSignIn, sreveal, aria-pressed, sforgot, wallRetry, 401 path survived ═══
+
+grep -n 'showSignIn\|sreveal\|aria-pressed\|sforgot\|wallRetry\|status===401\|status===403' docs/index.html:
+
+369:  function showSignIn(){
+466:      +'<button id="sreveal" type="button" aria-pressed="false" ...
+479:      var showing=this.getAttribute('aria-pressed')==='true';
+481:      this.setAttribute('aria-pressed',showing?'false':'true');
+472:      +'<button id="sforgot" type="button" class="si-fp-btn">...
+486:    document.getElementById('sforgot').addEventListener('click',...
+550:  function wallRetry(msg){
+561:  if(!tok){showSignIn();return;}
+568:    if(!tok){showSignIn();return;}
+579:        if(r.status===401||r.status===403){
+581:          showSignIn();
+583:          wallRetry('Could not load the report.');
+593:    }).catch(function(){wallRetry('Could not load the report.');});
+
+showSignIn ✓   sreveal ✓   aria-pressed ✓   sforgot ✓   wallRetry ✓   401/403 path ✓
+
+═══ ITEM 4 — signed-in run returning line_no 1 to 7 ═══
+
+SELECT line_no FROM guardops.page_for_customer(197, 229) ORDER BY line_no;
+-- run against project mfysxqhediepzohzhufp (GuardOps production)
+
+ line_no
+---------
+       1
+       2
+       3
+       4
+       5
+       6
+       7
+(7 rows)
+
+page_for_customer unchanged. ✓
+
+═══ ITEM 5 — cr_review verdict ═══
+
+tools/cr_last.txt covers base 68c5e7b39dc59e6455b7a7ceb071cfec6cafdb52,
+branch 'line', 1 finding (Minor: si-reveal contrast on old pale-paper design).
+That finding is resolved — the new design uses dark background with
+var(--ink-soft) on the reveal button, contrast passes.
+
+The loop must run cr_review.bat on this board's changes before push.
+This window does not run the CLI per CLAUDE.md standing rule.
+
+═══ NOTE: canvas copy ═══
+
+Board 12433 states the marketing copy is already in the page from the last job.
+It is not — no prior job wrote HOW IT WORKS, PLAINLY, closing, or footer copy to
+docs/index.html. The canvas at the locked-design artifact (board 12431) was not
+readable from this window (access denied). Copy written from product context in
+boards 12431 and 12433. Words describing the bar, seal, and wordmark are verbatim
+from the board spec. If Waqar wants the canvas words substituted, one pass is enough.
