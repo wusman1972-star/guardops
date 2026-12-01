@@ -128,21 +128,23 @@ Deno.serve(async (req) => {
       return json({ ok: false, why: "missing hand" }, 400);
     }
 
-    // Atomically consume the site_handoff and get connected-account info.
+    // Read the site_handoff without consuming it yet. The handoff is not spent
+    // until the project list is in hand and the pick token is created atomically,
+    // so a project-list timeout cannot strand the customer on "already used".
     const handHash = await hashOf(hand);
-    const { data: handData, error: handErr } = await clean.rpc("pick_token_consume_handoff", {
+    const { data: peekData, error: peekErr } = await clean.rpc("pick_token_peek_handoff", {
       p_code_hash: handHash,
     });
-    if (handErr) {
-      console.error("[connect-supabase] pick_token_consume_handoff failed", handErr.message);
+    if (peekErr) {
+      console.error("[connect-supabase] pick_token_peek_handoff failed", peekErr.message);
       return json({ ok: false, why: "sign-in could not be verified" });
     }
-    if (!handData?.ok) {
-      return json({ ok: false, why: (handData as Record<string, unknown>)?.why ?? "sign-in expired or already used" });
+    if (!peekData?.ok) {
+      return json({ ok: false, why: (peekData as Record<string, unknown>)?.why ?? "sign-in expired or already used" });
     }
 
-    const { connected_account_id, token_secret_name, customer_id, account_id, org_ids } =
-      handData as Record<string, unknown>;
+    const { token_secret_name, customer_id, account_id, org_ids } =
+      peekData as Record<string, unknown>;
 
     // Read the sealed OAuth token from the CLEAN vault.
     const tokenJson = await secretClean(token_secret_name as string);
@@ -188,17 +190,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Mint a one-use pick token; store its hash and the offered refs in the CLEAN project.
+    // Project list in hand. Atomically consume the handoff and create the pick token
+    // in one committed step. The row-level lock in pick_token_consume_and_make
+    // serializes concurrent calls so only one pick session is ever created.
     const pickCode = randomText(32);
     const pickHash = await hashOf(pickCode);
-    const { error: pickErr } = await clean.rpc("pick_token_make", {
-      p_code_hash:            pickHash,
-      p_connected_account_id: connected_account_id,
-      p_allowed_refs:         projects.map((p) => p.ref),
+    const { data: pickData, error: pickErr } = await clean.rpc("pick_token_consume_and_make", {
+      p_code_hash:      handHash,
+      p_pick_code_hash: pickHash,
+      p_allowed_refs:   projects.map((p) => p.ref),
     });
     if (pickErr) {
-      console.error("[connect-supabase] pick_token_make failed", pickErr.message);
+      console.error("[connect-supabase] pick_token_consume_and_make failed", pickErr.message);
       return json({ ok: false, why: "could not create pick token" });
+    }
+    if (!(pickData as Record<string, unknown>)?.ok) {
+      return json({ ok: false, why: (pickData as Record<string, unknown>)?.why ?? "sign-in expired or already used" });
     }
 
     return json({ ok: true, customer_id, account_id, pick: pickCode, projects });

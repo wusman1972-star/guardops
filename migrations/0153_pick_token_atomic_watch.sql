@@ -140,11 +140,9 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'why', 'too late');
   END IF;
 
-  -- Finding 3: reject a ref that was not in the list offered to this customer.
-  IF v_tok.allowed_refs IS NOT NULL
-     AND array_length(v_tok.allowed_refs, 1) > 0
-     AND NOT (p_project_ref = ANY(v_tok.allowed_refs))
-  THEN
+  -- Reject the ref unless it was explicitly offered.
+  -- NULL array, empty array, or NULL element in array all refuse.
+  IF NOT (p_project_ref = ANY(v_tok.allowed_refs) IS TRUE) THEN
     RETURN jsonb_build_object('ok', false, 'why', 'ref not in list');
   END IF;
 

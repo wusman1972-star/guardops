@@ -86,6 +86,12 @@ BEGIN
 END;
 $function$;
 
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_consume_handoff(text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_consume_handoff(text) FROM anon;
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_consume_handoff(text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.pick_token_consume_handoff(text) TO service_role;
+GRANT  EXECUTE ON FUNCTION guardops.pick_token_consume_handoff(text) TO postgres;
+
 -- ============================================================
 -- FUNCTION: guardops.pick_token_make
 -- Stores the hash of a one-use pick token with a 15-minute expiry.
@@ -108,6 +114,12 @@ BEGIN
   RETURN true;
 END;
 $function$;
+
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_make(text, bigint) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_make(text, bigint) FROM anon;
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_make(text, bigint) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.pick_token_make(text, bigint) TO service_role;
+GRANT  EXECUTE ON FUNCTION guardops.pick_token_make(text, bigint) TO postgres;
 
 -- ============================================================
 -- FUNCTION: guardops.pick_token_take
@@ -166,6 +178,12 @@ BEGIN
   );
 END;
 $function$;
+
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_take(text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_take(text) FROM anon;
+REVOKE EXECUTE ON FUNCTION guardops.pick_token_take(text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.pick_token_take(text) TO service_role;
+GRANT  EXECUTE ON FUNCTION guardops.pick_token_take(text) TO postgres;
 
 -- ============================================================
 -- FUNCTION: guardops.take_shape (updated)
