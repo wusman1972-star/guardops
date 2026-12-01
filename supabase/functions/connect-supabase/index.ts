@@ -48,6 +48,14 @@ async function hashOf(text: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+async function hmacHex(message: string, keyHex: string): Promise<string> {
+  const keyBytes = new Uint8Array((keyHex.match(/.{2}/g) ?? []).map((b) => parseInt(b, 16)));
+  const key = await crypto.subtle.importKey(
+    "raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 async function abortWithRetry(state: string, secretName: string, context: string): Promise<void> {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const { error } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
@@ -121,7 +129,13 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return json({ ok: false, why: "POST only" }, 405);
 
     let body: { hand?: unknown };
-    try { body = await req.json(); } catch { return json({ ok: false, why: "invalid body" }, 400); }
+    try {
+      const raw = await req.json();
+      if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+        return json({ ok: false, why: "invalid body" }, 400);
+      }
+      body = raw as { hand?: unknown };
+    } catch { return json({ ok: false, why: "invalid body" }, 400); }
 
     const hand = body.hand;
     if (!hand || typeof hand !== "string" || hand.length < 16) {
@@ -190,11 +204,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Project list in hand. Atomically consume the handoff and create the pick token
-    // in one committed step. The row-level lock in pick_token_consume_and_make
-    // serializes concurrent calls so only one pick session is ever created.
-    const pickCode = randomText(32);
+    // No projects means nothing to offer. Return early without consuming the handoff
+    // so the customer is not stranded on an empty pick page.
+    if (projects.length === 0) {
+      return json({ ok: false, why: "no projects found in your Supabase organisations" });
+    }
+
+    // Derive the pick code deterministically from the handoff code so a lost
+    // response can be replayed: same hand + same secret → same pick code.
+    const hmacKey = await secret("GUARDOPS_PICK_HMAC_KEY");
+    if (!hmacKey) {
+      console.error("[connect-supabase] GUARDOPS_PICK_HMAC_KEY not found");
+      return json({ ok: false, why: "sign-in configuration error" });
+    }
+    const pickCode = await hmacHex(hand, hmacKey);
     const pickHash = await hashOf(pickCode);
+
     const { data: pickData, error: pickErr } = await clean.rpc("pick_token_consume_and_make", {
       p_code_hash:      handHash,
       p_pick_code_hash: pickHash,
@@ -218,7 +243,13 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return json({ ok: false, why: "POST only" }, 405);
 
     let body: { pick?: unknown; ref?: unknown; name?: unknown };
-    try { body = await req.json(); } catch { return json({ ok: false, why: "invalid body" }, 400); }
+    try {
+      const raw = await req.json();
+      if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+        return json({ ok: false, why: "invalid body" }, 400);
+      }
+      body = raw as { pick?: unknown; ref?: unknown; name?: unknown };
+    } catch { return json({ ok: false, why: "invalid body" }, 400); }
 
     const { pick, ref, name } = body;
     if (!pick || typeof pick !== "string" || pick.length < 16) {

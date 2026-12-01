@@ -27,6 +27,7 @@ a:hover{color:#EAF3FF}
 .radio-row input[type="radio"]{accent-color:#6E9BD6;margin-top:0.35rem;flex:0 0 auto}
 *:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:480px){.header-nav{flex-direction:column;align-items:flex-start;gap:1rem}}
 </style>
 </head>
 <body>
@@ -34,7 +35,7 @@ a:hover{color:#EAF3FF}
 <div style="display:flex;flex-direction:column">
 
   <div style="padding:4rem 3rem 0">
-    <div style="max-width:46rem;margin:0 auto;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;column-gap:2rem">
+    <div class="header-nav" style="max-width:46rem;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem 2rem">
       <a href="/" class="seal" style="display:flex;align-items:center;gap:1rem;color:#EAF3FF">
         <svg width="62" height="62" viewBox="0 0 132 132" role="img" aria-label="GuardOps" style="flex:0 0 auto">
           <path d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"></path>
@@ -72,7 +73,7 @@ a:hover{color:#EAF3FF}
       <div style="display:flex;flex-wrap:wrap;gap:2rem;font-size:0.9375rem">
         <a href="#privacy">Privacy policy</a>
         <a href="#terms">Terms of service</a>
-        <a href="#contact">guardops@getflowops.app</a>
+        <a href="mailto:guardops@getflowops.app">guardops@getflowops.app</a>
       </div>
       <div style="font-size:0.9375rem;color:rgba(143,166,192,.45)">&copy; 2026 GuardOps.</div>
     </div>
@@ -85,11 +86,12 @@ a:hover{color:#EAF3FF}
   var CONNECT_FN = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase';
   var BACK       = 'https://guardops.getflowops.app/start.html';
 
-  var rowsEl  = document.getElementById('rows');
+  var rowsEl   = document.getElementById('rows');
   var watchBtn = document.getElementById('watch');
-  var msgEl   = document.getElementById('msg');
+  var msgEl    = document.getElementById('msg');
 
-  var state = { pick: null, selectedRef: null, selectedName: null };
+  var state    = { pick: null, selectedRef: null, selectedName: null };
+  var retryBtn = null;
 
   function showMsg(text) {
     msgEl.textContent = text;
@@ -102,6 +104,11 @@ a:hover{color:#EAF3FF}
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function setInputs(disabled) {
+    var inputs = rowsEl.querySelectorAll('input[type="radio"]');
+    for (var i = 0; i < inputs.length; i++) { inputs[i].disabled = disabled; }
   }
 
   function renderRows(projects) {
@@ -132,10 +139,64 @@ a:hover{color:#EAF3FF}
     });
   }
 
+  function showRetry(handCode, msg) {
+    showMsg(msg);
+    if (!retryBtn) {
+      retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn btn-now';
+      retryBtn.style.marginTop = '0.5rem';
+      retryBtn.addEventListener('click', function () {
+        retryBtn.disabled = true;
+        retryBtn.textContent = 'Trying…';
+        msgEl.style.display = 'none';
+        loadProjects(handCode);
+      });
+      msgEl.parentNode.insertBefore(retryBtn, msgEl.nextSibling);
+    }
+    retryBtn.disabled = false;
+    retryBtn.textContent = 'Try again';
+    retryBtn.style.display = '';
+  }
+
+  function dropRetry() {
+    if (retryBtn) { retryBtn.style.display = 'none'; }
+    msgEl.style.display = 'none';
+  }
+
+  function loadProjects(handCode) {
+    fetch(CONNECT_FN + '/projects', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ hand: handCode }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok) {
+          var why = data.why || '';
+          // Expired or not-found cannot be retried — sign in again.
+          if (why === 'too late' || why === 'no such code') {
+            dropRetry();
+            showMsg('Your sign-in has expired. Please start again from the home page.');
+          } else {
+            showRetry(handCode, why || 'Something went wrong on our side. Please try again.');
+          }
+          return;
+        }
+        dropRetry();
+        state.pick = data.pick;
+        renderRows(data.projects);
+      })
+      .catch(function () {
+        showRetry(handCode, 'Could not reach GuardOps. Please try again.');
+      });
+  }
+
   watchBtn.addEventListener('click', function () {
     if (!state.pick || !state.selectedRef) return;
     watchBtn.disabled = true;
     watchBtn.textContent = 'Starting…';
+    setInputs(true);
 
     fetch(CONNECT_FN + '/watch', {
       method:  'POST',
@@ -150,39 +211,27 @@ a:hover{color:#EAF3FF}
         } else {
           watchBtn.disabled = false;
           watchBtn.textContent = 'Start watching';
+          setInputs(false);
           showMsg(data.why || 'Something went wrong. Please try again.');
         }
       })
       .catch(function () {
         watchBtn.disabled = false;
         watchBtn.textContent = 'Start watching';
+        setInputs(false);
         showMsg('Could not reach GuardOps. Please try again.');
       });
   });
 
   // ── Redeem ?hand= on load ───────────────────────────────────────────────────
+  // The handoff code is kept in memory (not in the URL) so it can be replayed
+  // if the project-list fetch fails. The retry button re-runs the exchange with
+  // the same code; it disappears once a pick token is in hand.
   var params = new URLSearchParams(window.location.search);
   var hand   = params.get('hand');
   if (hand) {
     history.replaceState(null, '', window.location.pathname);
-
-    fetch(CONNECT_FN + '/projects', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ hand: hand }),
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (!data.ok) {
-          showMsg(data.why || 'Your sign-in has expired. Please start again from the home page.');
-          return;
-        }
-        state.pick = data.pick;
-        renderRows(data.projects);
-      })
-      .catch(function () {
-        showMsg('Could not reach GuardOps. Please try again.');
-      });
+    loadProjects(hand);
   } else {
     showMsg('No sign-in found. Please start again from the home page.');
   }
