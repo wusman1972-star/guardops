@@ -87,16 +87,29 @@
   .si-brand{font-size:17px;font-weight:400;color:var(--ink);margin:0 0 1.6rem}
   .specimen{background:var(--card);border:1px solid var(--rule);
     padding:.85rem 1rem;margin:0 0 1.4rem;max-width:34rem}
-  .sp-row{display:flex;gap:.6em;padding:.18rem 0;font-size:.78rem;
-    line-height:1.55;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sp-row{display:flex;gap:.6em;padding:.3rem 0;font-size:.9rem;
+    line-height:1.65;color:var(--ink);font-variant-numeric:tabular-nums}
   .sp-no{width:1ch;flex-shrink:0;color:var(--ink-faint);
     font-variant-numeric:tabular-nums}
   .sp-found,.sp-found .sp-no{color:var(--found)}
+  .sp-found{background:rgba(255,77,61,.09);margin:0 -1rem;padding:.3rem 1rem}
+  .sp-built{background:rgba(80,200,120,.07);margin:0 -1rem;padding:.3rem 1rem}
+  .sp-label{color:var(--ink-faint);flex-shrink:0;font-size:.82rem;letter-spacing:.04em}
+  .sp-head{display:flex;justify-content:space-between;font-size:.72rem;
+    color:var(--ink-faint);letter-spacing:.05em;border-bottom:1px solid var(--rule);
+    padding-bottom:.5rem;margin-bottom:.35rem}
   .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft);max-width:52ch}
-  .si-form{max-width:22rem}
+  .si-form{max-width:24rem;background:var(--card);border:1px solid var(--rule);
+    border-radius:3px;padding:1.2rem 1.2rem 1rem}
+  .si-label{display:block;font-size:.78rem;color:var(--ink-soft);
+    margin:0 0 .3rem;letter-spacing:.04em}
+  .si-new{margin:.9rem 0 0;font-size:.82rem;color:var(--ink-soft)}
+  .si-new a{color:var(--link);text-decoration:none}
+  .si-new a:hover{color:#EAF3FF}
   .si-field{display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;
     border:1px solid var(--rule);border-radius:2px;background:var(--card);
-    color:var(--ink);font-family:'Jost',sans-serif;font-size:.9rem;outline:none}
+    color:var(--ink);font-family:'Jost',sans-serif;font-size:.9rem;outline:none;
+    min-height:44px}
   .si-field:focus-visible{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
   .si-field::placeholder{color:var(--ink-faint)}
   .si-pw{position:relative;margin:0 0 .9rem}
@@ -107,9 +120,9 @@
     line-height:1.4;border-radius:2px}
   .si-reveal:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .si-submit{display:inline-block;padding:.5rem 1.1rem;
-    border:1px solid var(--ink);border-radius:2px;background:transparent;
-    color:var(--ink);font-size:.88rem;font-family:'Jost',sans-serif;cursor:pointer}
-  .si-submit:hover{background:var(--mark);color:var(--paper)}
+    border:1px solid var(--ink);border-radius:2px;background:var(--ink);
+    color:var(--paper);font-size:.88rem;font-family:'Jost',sans-serif;cursor:pointer}
+  .si-submit:hover{background:#EAF3FF;color:var(--paper)}
   .si-submit:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .si-err{margin:.6rem 0 0;font-size:.82rem;color:var(--ink-soft);min-height:1em}
   .si-fp-wrap{margin:.7rem 0 0;font-size:.82rem}
@@ -452,19 +465,22 @@
       +'<div id="si-panel" class="si-panel" style="display:'+(jobId?'block':'none')+'">'
       +'<p class="si-brand">GuardOps</p>'
       +'<div class="specimen" aria-hidden="true">'
-      +'<div class="sp-row"><span class="sp-no">1</span><span>Job: Five things, from an orders table to a dashboard summary. Database: orders_db. Opened: 29 Nov 2026.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">2</span><span>Planned: orders table, index on orders, dashboard summary, speed table, audit log.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">3</span><span>Evidence: 412 queries run. 18 objects checked. Duration: 31 min.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">4</span><span>Built: orders table, dashboard summary, audit log.</span></div>'
-      +'<div class="sp-row sp-found"><span class="sp-no">5</span><span>Not built: the index on orders, and the speed table.</span></div>'
-      +'<div class="sp-row sp-found"><span class="sp-no">6</span><span>Added without order: a logging table that appeared on its own.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">7</span><span>Removed: nothing.</span></div>'
+      +'<div class="sp-head"><span>orders_db</span><span>29 Nov 2026 · 31 min</span></div>'
+      +'<div class="sp-row"><span class="sp-no">1</span><span class="sp-label">Job</span><span>: Five things, from an orders table to a dashboard summary.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">2</span><span class="sp-label">Planned</span><span>: orders table, index on orders, dashboard summary, speed table, audit log.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">3</span><span class="sp-label">Evidence</span><span>: 412 queries run. 18 objects checked. Duration: 31 min.</span></div>'
+      +'<div class="sp-row sp-built"><span class="sp-no">4</span><span class="sp-label">Built</span><span>: orders table, dashboard summary, audit log.</span></div>'
+      +'<div class="sp-row sp-found"><span class="sp-no">5</span><span class="sp-label">Not built</span><span>: the index on orders, and the speed table.</span></div>'
+      +'<div class="sp-row sp-found"><span class="sp-no">6</span><span class="sp-label">Added without order</span><span>: a logging table that appeared on its own.</span></div>'
+      +'<div class="sp-row"><span class="sp-no">7</span><span class="sp-label">Removed</span><span>: nothing.</span></div>'
       +'</div>'
       +'<p class="si-ctx">'+ctx+'</p>'
       +'<form id="sform" class="si-form">'
-      +'<input id="semail" type="email" placeholder="Email" autocomplete="username" required class="si-field">'
+      +'<label class="si-label" for="semail">Email</label>'
+      +'<input id="semail" type="email" placeholder="your@email.com" autocomplete="username" required class="si-field">'
+      +'<label class="si-label" for="spass">Password</label>'
       +'<div class="si-pw">'
-      +'<input id="spass" type="password" placeholder="Password" autocomplete="current-password" required class="si-field">'
+      +'<input id="spass" type="password" placeholder="" autocomplete="current-password" required class="si-field">'
       +'<button id="sreveal" type="button" aria-pressed="false" aria-label="Show password" class="si-reveal">Show</button>'
       +'</div>'
       +'<button type="submit" class="si-submit">Sign in</button>'
@@ -474,6 +490,7 @@
       +'<button id="sforgot" type="button" class="si-fp-btn">Forgot password?</button>'
       +'</p>'
       +'<p id="sforgot-msg" class="si-fp-msg" style="display:none">To reset your password, contact support at support@getflowops.app.</p>'
+      +'<p class="si-new">First time here? <a href="start.html">The first 20 jobs are free — no card needed.</a></p>'
       +'</div>';
 
     document.getElementById('sreveal').addEventListener('click',function(){
