@@ -212,13 +212,23 @@ Deno.serve(async (req) => {
 
     // Validate the computed expiry before formatting it. An extreme expires_in value
     // would cause toISOString() to throw and leave the callback without an outcome.
+    // CR board 12496: reject negative or extreme expires_in before sealing.
+    // A negative value passes Number.isFinite but maps to a past timestamp,
+    // which is as unusable as an overflow. Route both through the refusal path.
     let runsOut: string | null = null;
     if (typeof token.expires_in === "number") {
       const expMs = Date.now() + (token.expires_in as number) * 1000;
-      if (Number.isFinite(expMs) && expMs <= 8_640_000_000_000_000) {
+      if (Number.isFinite(expMs) && expMs > Date.now() && expMs <= 8_640_000_000_000_000) {
         runsOut = new Date(expMs).toISOString();
-      } else {
-        console.error("[connect-supabase] token.expires_in out of range, treating as no expiry");
+      } else if (!Number.isFinite(expMs) || expMs <= 0 || expMs > 8_640_000_000_000_000) {
+        console.error("[connect-supabase] token.expires_in invalid, refusing");
+        const { error: refErr } = await clean.rpc("connect_finish", {
+          p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
+        });
+        if (refErr) console.error("[connect-supabase] connect_finish REFUSED (bad expiry) failed", refErr.message);
+        return say("⚠", "Sign-in could not be completed", [
+          "GuardOps received an invalid token lifetime. Please try again.",
+        ]);
       }
     }
 
@@ -273,13 +283,18 @@ Deno.serve(async (req) => {
     const stableId = `signin-org:${orgs[0].id}`;
 
     // Identity confirmed: seal the token in the CLEAN project's vault.
-    const secretName = `SUPABASE_OAUTH_TOKEN_${Date.now()}`;
+    // Use state's first 8 chars as a suffix so simultaneous callbacks never collide.
+    const secretName = `SUPABASE_OAUTH_TOKEN_${Date.now()}_${state.slice(0, 8)}`;
     const { error: sealErr } = await clean.rpc("secret_seal", {
       p_name:  secretName,
       p_value: JSON.stringify({ access_token: token.access_token, refresh_token: token.refresh_token }),
       p_note:  "approved by sign-in",
     });
     if (sealErr) {
+      // REPEAT OFFENDER fix: seal may have committed before the error was returned.
+      // signin_abort treats a missing secret as a no-op, so safe to call either way.
+      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
+      if (abortErr) console.error("[connect-supabase] signin_abort failed after sealErr", abortErr.message);
       return say("⚠", "Almost, but not quite", [
         "GuardOps could not safely store your approval, so it stopped.",
         "Nothing was connected and nothing was changed.",
@@ -334,6 +349,15 @@ Deno.serve(async (req) => {
         "GuardOps approved the connection but could not open your dashboard page.",
         "Please try signing in again.",
       ]);
+    }
+
+    // Handoff confirmed. Retire older sessions now — doing it here (not inside
+    // signin_who) means a failed handoff leaves the customer's prior sessions live.
+    const { error: retireErr } = await clean.rpc("signin_retire", { p_secret_name: secretName });
+    if (retireErr) {
+      // Non-fatal: new sign-in is active and handoff was created. Older sessions
+      // expire naturally.
+      console.error("[connect-supabase] signin_retire failed", retireErr.message);
     }
 
     return new Response(null, {

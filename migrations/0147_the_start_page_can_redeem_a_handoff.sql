@@ -47,13 +47,27 @@ BEGIN
      AND finished_at IS NULL;
 
   -- Delete the sealed vault secret so no orphan token is left behind.
-  IF p_secret_name ~ '^SUPABASE_OAUTH_TOKEN_[0-9]+$' THEN
+  IF p_secret_name ~ '^SUPABASE_OAUTH_TOKEN_[0-9]+(_[A-Za-z0-9_-]+)?$' THEN
     DELETE FROM vault.secrets WHERE name = p_secret_name;
   END IF;
 END;
 $$;
 REVOKE ALL     ON FUNCTION guardops.signin_abort(text, text) FROM PUBLIC, anon, authenticated;
 GRANT  EXECUTE ON FUNCTION guardops.signin_abort(text, text) TO service_role;
+
+-- ========================================================================
+-- FUNCTION: signin_abort (public wrapper — callable by edge function via REST)
+-- ========================================================================
+CREATE OR REPLACE FUNCTION public.signin_abort(p_state text, p_secret_name text)
+  RETURNS void
+  LANGUAGE sql
+  SECURITY DEFINER
+  SET search_path TO ''
+AS $$
+  SELECT guardops.signin_abort(p_state, p_secret_name);
+$$;
+REVOKE ALL     ON FUNCTION public.signin_abort(text, text) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.signin_abort(text, text) TO service_role;
 
 -- ========================================================================
 -- FUNCTION: site_handoff_take (guardops schema, service_role)
@@ -101,7 +115,12 @@ BEGIN
   SELECT ca.customer_id, ca.account_id
     INTO v_cust, v_acct
     FROM guardops.connected_account ca
-   WHERE ca.id = v_hand.connected_account_id;
+   WHERE ca.id     = v_hand.connected_account_id
+     AND ca.status = 'ACTIVE';
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'why', 'approval not active');
+  END IF;
 
   RETURN jsonb_build_object('ok', true, 'customer_id', v_cust, 'account_id', v_acct);
 END;
@@ -120,8 +139,8 @@ CREATE OR REPLACE FUNCTION public.site_handoff_take(p_code_hash text)
 AS $$
   SELECT guardops.site_handoff_take(p_code_hash);
 $$;
-REVOKE ALL     ON FUNCTION public.site_handoff_take(text) FROM PUBLIC, authenticated;
-GRANT  EXECUTE ON FUNCTION public.site_handoff_take(text) TO anon;
+REVOKE ALL     ON FUNCTION public.site_handoff_take(text) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.site_handoff_take(text) TO anon, authenticated;
 
 -- ========================================================================
 -- FUNCTION: signin_who — primary-org identity + PENDING_SIGNIN support
@@ -264,14 +283,78 @@ BEGIN
      WHERE id = v_new AND org_slug IS NULL;
   END IF;
 
-  -- 7. Retire older sign-ins in the same transaction; a failure rolls back.
-  PERFORM guardops.signin_retire_others(v_new);
+  -- 7. Retirement is NOT done here — it is done by the caller (edge function)
+  --    after the handoff is confirmed, so a failed handoff_make does not leave
+  --    the customer with no live sessions.  Call public.signin_retire separately.
 
   RETURN v_customer;
 END;
 $$;
 REVOKE ALL     ON FUNCTION guardops.signin_who(text, text, text, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT  EXECUTE ON FUNCTION guardops.signin_who(text, text, text, jsonb) TO service_role;
+
+-- ========================================================================
+-- FUNCTION: signin_who (public wrapper — callable by edge function via REST)
+-- ========================================================================
+CREATE OR REPLACE FUNCTION public.signin_who(
+    p_secret_name text,
+    p_external_id text,
+    p_email       text,
+    p_orgs        jsonb
+) RETURNS bigint
+  LANGUAGE sql
+  SECURITY DEFINER
+  SET search_path TO ''
+AS $$
+  SELECT guardops.signin_who(p_secret_name, p_external_id, p_email, p_orgs);
+$$;
+REVOKE ALL     ON FUNCTION public.signin_who(text, text, text, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.signin_who(text, text, text, jsonb) TO service_role;
+
+-- ========================================================================
+-- FUNCTION: signin_retire (guardops schema + public wrapper)
+-- Called by the edge function after site_handoff_make succeeds.
+-- Finds the ACTIVE connected_account for the given secret and retires others.
+-- Separated from signin_who so retirement only fires after the handoff is
+-- confirmed — a failed handoff_make leaves the customer's prior sessions live.
+-- ========================================================================
+CREATE OR REPLACE FUNCTION guardops.signin_retire(p_secret_name text)
+  RETURNS void
+  LANGUAGE plpgsql
+  SECURITY DEFINER
+  SET search_path TO ''
+AS $$
+DECLARE
+  v_conn_id bigint;
+BEGIN
+  SELECT id INTO v_conn_id
+    FROM guardops.connected_account
+   WHERE token_secret_name = p_secret_name
+     AND status = 'ACTIVE'
+   ORDER BY approved_at DESC, id DESC
+   LIMIT 1;
+
+  IF v_conn_id IS NOT NULL THEN
+    PERFORM guardops.signin_retire_others(v_conn_id);
+  END IF;
+END;
+$$;
+REVOKE ALL     ON FUNCTION guardops.signin_retire(text) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.signin_retire(text) TO service_role;
+
+-- ========================================================================
+-- FUNCTION: signin_retire (public wrapper — callable by edge function via REST)
+-- ========================================================================
+CREATE OR REPLACE FUNCTION public.signin_retire(p_secret_name text)
+  RETURNS void
+  LANGUAGE sql
+  SECURITY DEFINER
+  SET search_path TO ''
+AS $$
+  SELECT guardops.signin_retire(p_secret_name);
+$$;
+REVOKE ALL     ON FUNCTION public.signin_retire(text) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.signin_retire(text) TO service_role;
 
 -- ========================================================================
 -- PROOF
@@ -322,10 +405,10 @@ BEGIN
     INSERT INTO guardops.account (name) VALUES ('proof-0147') RETURNING id INTO v_acct;
     INSERT INTO guardops.customer (account_id, external_id)
          VALUES (v_acct, 'proof-0147-ext') RETURNING id INTO v_cust;
-    -- connected_account with PENDING_SIGNIN — what connect_finish actually creates
+    -- site_handoff_make requires ACTIVE + customer_id; reflect the real flow.
     INSERT INTO guardops.connected_account
         (account_id, customer_id, token_secret_name, status)
-    VALUES (v_acct, v_cust, v_tok, 'PENDING_SIGNIN')
+    VALUES (v_acct, v_cust, v_tok, 'ACTIVE')
     RETURNING id INTO v_conn;
     INSERT INTO guardops.site_handoff (code_hash, connected_account_id)
          VALUES (v_hash, v_conn);
@@ -430,8 +513,47 @@ BEGIN
       RAISE EXCEPTION '0147 proof6: orgB sign-in wrongly returned customer A (%), must be a fresh customer',
         v_cust3;
     END IF;
-    RAISE NOTICE 'proof6 two_org_identity: orgB_customer=% orgA_customer=% different=true pass=true',
-      v_cust2, v_cust3;
+    -- Also verify the new customer's account differs from account A.
+    IF EXISTS (
+      SELECT 1 FROM guardops.customer WHERE id = v_cust2 AND account_id = v_acct3
+    ) THEN
+      RAISE EXCEPTION '0147 proof6: orgB sign-in landed in account A (%), must be a fresh house',
+        v_acct3;
+    END IF;
+    RAISE NOTICE 'proof6 two_org_identity: orgB_customer=% orgA_customer=% orgA_acct=% different=true pass=true',
+      v_cust2, v_cust3, v_acct3;
+
+    -- proof_retire_structural: signin_who must NOT contain signin_retire_others;
+    -- that call moved to public.signin_retire (CR finding 21).
+    SELECT pg_get_functiondef(oid) INTO v_fndef
+      FROM pg_proc
+     WHERE pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'guardops')
+       AND proname = 'signin_who'
+     ORDER BY oid DESC LIMIT 1;
+    IF v_fndef LIKE '%signin_retire_others%' THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: signin_who still calls signin_retire_others — CR finding 21 not fixed';
+    END IF;
+    -- Verify the three public wrappers exist.
+    IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public') AND proname = 'signin_abort') THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: public.signin_abort is missing';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public') AND proname = 'signin_who') THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: public.signin_who is missing';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public') AND proname = 'signin_retire') THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: public.signin_retire is missing';
+    END IF;
+    -- Verify service_role can call each public wrapper.
+    IF NOT has_function_privilege('service_role', 'public.signin_abort(text,text)', 'EXECUTE') THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: service_role lacks EXECUTE on public.signin_abort';
+    END IF;
+    IF NOT has_function_privilege('service_role', 'public.signin_who(text,text,text,jsonb)', 'EXECUTE') THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: service_role lacks EXECUTE on public.signin_who';
+    END IF;
+    IF NOT has_function_privilege('service_role', 'public.signin_retire(text)', 'EXECUTE') THEN
+      RAISE EXCEPTION '0147 proof_retire_structural: service_role lacks EXECUTE on public.signin_retire';
+    END IF;
+    RAISE NOTICE 'proof_retire_structural signin_retire_separated_from_signin_who pass=true';
 
     RAISE NOTICE '0147 all proof items passed — fixture rolled back; doors stand';
     RAISE EXCEPTION 'proof/0147/rollback';
