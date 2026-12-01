@@ -71,8 +71,6 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
           <label for="job" class="head">Paste the plan your AI gave you</label>
           <div class="small">Whatever list it wrote of what it is about to build. Straight in, as it came. We keep the build honest against it.</div>
           <textarea id="job" name="job" class="field"></textarea>
-          <div><button type="button" class="btn btn-now" id="start">Start with GitHub</button></div>
-          <div class="small">That signs you in and saves what you typed.</div>
         </div>
       </div>
 
@@ -80,9 +78,9 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
         <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
           <span class="pip open"></span>
         </div>
-        <div class="step waiting" id="step2">
+        <div class="step" id="step2">
           <span class="head">Sign in to Supabase</span>
-          <div><button type="button" class="btn" id="supabase" disabled>Sign in to Supabase</button></div>
+          <div><button type="button" class="btn btn-now" id="supabase">Sign in to Supabase</button></div>
           <div class="small">You land on Supabase's own page, pick which project to watch, and come straight back here — GuardOps never sees the Supabase password.</div>
           <div style="border:1px solid rgba(110,155,214,.3);border-radius:2px;padding:1.1rem 1.25rem;margin-top:0.25rem">
             <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:#6E9BD6;margin-bottom:0.7rem">WHAT IT CAN AND CANNOT DO</div>
@@ -141,25 +139,13 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
   }
 
   var job      = document.getElementById('job');
-  var start    = document.getElementById('start');
   var supaBtn  = document.getElementById('supabase');
 
-  start.addEventListener('click', function () {
-    keep(job.value);
-    sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: BACK } });
-  });
+  if (!job.value) job.value = kept();
 
   supaBtn.addEventListener('click', function () {
+    keep(job.value);
     window.location.href = SIGNIN_START;
-  });
-
-  sb.auth.getSession().then(function (r) {
-    if (!r || !r.data || !r.data.session) return;
-    if (!job.value) job.value = kept();
-    start.textContent = 'Plan saved';
-    start.disabled = true;
-    supaBtn.disabled = false;
-    supaBtn.classList.add('btn-now');
   });
 
   // Redeem a handoff code delivered as ?hand=CODE after a successful Supabase sign-in.
