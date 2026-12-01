@@ -9,10 +9,12 @@
 --    PostgreSQL ambiguous-call error when the two-arg public wrapper resolves.
 -- 4. pick_token_take_and_add: move expiry check before the replay branch so an
 --    expired token cannot return ok:true.
--- 5. shape_ask_signed: return jsonb {picture_id, dispatched}; pass account_id
---    explicitly in INSERT (DEFAULT is unavailable under service-role); extend
---    REUSE to catch FAILED rows so a retry does not write a second picture row.
--- 6. public.shape_ask_signed wrapper: updated to RETURNS jsonb to match.
+-- 5. shape_ask_signed_result: NEW function returning jsonb {picture_id, dispatched};
+--    pass account_id explicitly in INSERT (DEFAULT is unavailable under service-role);
+--    extend REUSE to catch FAILED rows so a retry does not write a second picture row.
+--    guardops.shape_ask_signed(bigint, text) is left untouched — it returns bigint and
+--    Postgres refuses a return-type change via CREATE OR REPLACE.
+-- 6. public.shape_ask_signed_result wrapper: new wrapper for the jsonb function.
 
 -- ============================================================
 -- 1. pick_token_peek_handoff
@@ -297,13 +299,13 @@ END;
 $function$;
 
 -- ============================================================
--- 5. shape_ask_signed: return existing PENDING or FAILED picture rather than
--- inserting a second snapshot row on retry; pass account_id explicitly so the
--- INSERT works under service-role (DEFAULT calls current_account() which has
--- no account context in that flow); return jsonb {picture_id, dispatched} so
--- the caller can distinguish a real dispatch from a nobody-signed-in failure.
+-- 5. shape_ask_signed_result: NEW jsonb function.
+-- guardops.shape_ask_signed(bigint, text) is left as-is (returns bigint).
+-- Postgres refuses a return-type change via CREATE OR REPLACE, so the new
+-- behaviour ships under a new name. The watch leg calls this function;
+-- existing bigint callers keep working untouched.
 -- ============================================================
-CREATE OR REPLACE FUNCTION guardops.shape_ask_signed(p_database_id bigint, p_kind text DEFAULT 'WATCH'::text)
+CREATE OR REPLACE FUNCTION guardops.shape_ask_signed_result(p_database_id bigint, p_kind text DEFAULT 'WATCH'::text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -414,23 +416,25 @@ BEGIN
 END;
 $function$;
 
--- ============================================================
--- 6. public.shape_ask_signed wrapper: match the new jsonb return type.
--- The wrapper in 0153 declared RETURNS bigint; now that the core function
--- returns jsonb the wrapper must be replaced or PostgreSQL will reject the
--- implicit cast from jsonb to bigint at call time.
--- ============================================================
-DROP FUNCTION IF EXISTS public.shape_ask_signed(bigint, text);
+REVOKE EXECUTE ON FUNCTION guardops.shape_ask_signed_result(bigint, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION guardops.shape_ask_signed_result(bigint, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION guardops.shape_ask_signed_result(bigint, text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.shape_ask_signed_result(bigint, text) TO service_role;
 
-CREATE OR REPLACE FUNCTION public.shape_ask_signed(
+-- ============================================================
+-- 6. public.shape_ask_signed_result wrapper.
+-- Points at the new jsonb core. public.shape_ask_signed (bigint) from 0153
+-- is left in place for existing bigint callers.
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.shape_ask_signed_result(
     p_database_id bigint,
     p_kind        text DEFAULT 'WATCH'
 )
 RETURNS jsonb
 LANGUAGE sql SECURITY DEFINER SET search_path TO ''
-AS $$ SELECT guardops.shape_ask_signed(p_database_id, p_kind); $$;
+AS $$ SELECT guardops.shape_ask_signed_result(p_database_id, p_kind); $$;
 
-REVOKE EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) FROM anon;
-REVOKE EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) FROM authenticated;
-GRANT  EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) TO service_role;
+REVOKE EXECUTE ON FUNCTION public.shape_ask_signed_result(bigint, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.shape_ask_signed_result(bigint, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.shape_ask_signed_result(bigint, text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION public.shape_ask_signed_result(bigint, text) TO service_role;

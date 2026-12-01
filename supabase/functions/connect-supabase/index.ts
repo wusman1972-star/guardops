@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
     const dbId = (watchData as Record<string, unknown>).database_id;
 
     // Start a real snapshot request so the sweep can collect it.
-    const { data: picData, error: shapeErr } = await clean.rpc("shape_ask_signed", {
+    const { data: picData, error: shapeErr } = await clean.rpc("shape_ask_signed_result", {
       p_database_id: dbId,
     });
     if (shapeErr) {
