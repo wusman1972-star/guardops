@@ -400,7 +400,7 @@
       +'<a href="/start.html">Get started</a>'
       +'</div>'
       +'</nav>'
-      +'<div id="mkt-content"'+(jobId?' style="display:none"':'')+'>'
+      +'<div id="mkt-content">'
       +'<div class="mkt-section">'
       +'<p class="mkt-desc">GuardOps is software for people who hand work to an AI and cannot read every line of what it built. It reads the job as you wrote it, reads the database itself, and turns the two into a plain record of what was built, what was missed, and what nobody asked for, so you can see the state of the work without reading a single line of code.</p>'
       +'<p class="mkt-subline">GuardOps never blocks a write, so it cannot jam your work, and it never writes your code, so the record is not written by the thing being judged.</p>'
@@ -462,8 +462,9 @@
       +'<span>© 2026 GuardOps.</span>'
       +'</footer>'
       +'</div>'
-      +'<div id="si-panel" class="si-panel" style="display:'+(jobId?'block':'none')+'">'
+      +'<div id="si-panel" class="si-panel" style="display:none">'
       +'<p class="si-brand">GuardOps</p>'
+      +'<p style="margin:0 0 1.2rem"><a id="si-back" href="#" style="color:var(--link);font-size:.85rem;text-decoration:none">← Back to home</a></p>'
       +'<div class="specimen" aria-hidden="true">'
       +'<div class="sp-head"><span>orders_db</span><span>29 Nov 2026 · 31 min</span></div>'
       +'<div class="sp-row"><span class="sp-no">1</span><span class="sp-label">Job</span><span>: Five things, from an orders table to a dashboard summary.</span></div>'
@@ -538,15 +539,18 @@
       });
     });
 
-    if(!jobId){
-      document.querySelectorAll('.mkt-login-link').forEach(function(a){
-        a.addEventListener('click',function(e){
-          e.preventDefault();
-          document.getElementById('mkt-content').style.display='none';
-          document.getElementById('si-panel').style.display='block';
-        });
+    document.querySelectorAll('.mkt-login-link').forEach(function(a){
+      a.addEventListener('click',function(e){
+        e.preventDefault();
+        document.getElementById('mkt-content').style.display='none';
+        document.getElementById('si-panel').style.display='block';
       });
-    }
+    });
+    document.getElementById('si-back').addEventListener('click',function(e){
+      e.preventDefault();
+      document.getElementById('si-panel').style.display='none';
+      document.getElementById('mkt-content').style.display='';
+    });
   }
 
   function injectSwitch(){
