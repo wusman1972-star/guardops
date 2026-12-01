@@ -47,6 +47,17 @@ async function hashOf(text: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+async function abortWithRetry(state: string, secretName: string, context: string): Promise<void> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { error } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
+    if (!error) return;
+    if (attempt < 3) {
+      await new Promise<void>((r) => setTimeout(r, 200 * attempt));
+    } else {
+      console.error(`[connect-supabase] signin_abort failed after 3 tries (${context})`, error.message);
+    }
+  }
+}
 async function secret(name: string): Promise<string | null> {
   const { data, error } = await self_.rpc("secret_read", { p_name: name });
   if (error) console.error("[connect-supabase] secret_read failed", name, error.message);
@@ -84,6 +95,11 @@ Deno.serve(async (req) => {
 
   // ── START ──────────────────────────────────────────────────────────────────
   if (leg === "start" || leg === "login" || leg === "connect-supabase") {
+    // Sweep any sign-in state that was left behind by a process that died before
+    // calling signin_abort. Non-fatal: a sweep failure does not block this flow.
+    const { error: sweepErr } = await clean.rpc("signin_abort_sweep", {});
+    if (sweepErr) console.error("[connect-supabase] signin_abort_sweep failed", sweepErr.message);
+
     const state    = randomText();
     const verifier = randomText(48);
     const { error } = await clean.rpc("connect_start", { p_state: state, p_verifier: verifier });
@@ -293,8 +309,7 @@ Deno.serve(async (req) => {
     if (sealErr) {
       // REPEAT OFFENDER fix: seal may have committed before the error was returned.
       // signin_abort treats a missing secret as a no-op, so safe to call either way.
-      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
-      if (abortErr) console.error("[connect-supabase] signin_abort failed after sealErr", abortErr.message);
+      await abortWithRetry(state, secretName, "sealErr");
       return say("⚠", "Almost, but not quite", [
         "GuardOps could not safely store your approval, so it stopped.",
         "Nothing was connected and nothing was changed.",
@@ -310,8 +325,7 @@ Deno.serve(async (req) => {
     if (finErr) {
       console.error("[connect-supabase] connect_finish APPROVED failed", finErr.message);
       // Approval was not recorded. Clean up the sealed token so nothing is left behind.
-      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
-      if (abortErr) console.error("[connect-supabase] signin_abort failed after finErr", abortErr.message);
+      await abortWithRetry(state, secretName, "finErr");
       return say("⚠", "Sign-in could not be recorded", [
         "GuardOps approved your sign-in but could not record the finalisation.",
         "Please try signing in again.",
@@ -327,8 +341,7 @@ Deno.serve(async (req) => {
     if (whoErr) {
       console.error("[connect-supabase] signin_who failed", whoErr.message);
       // Filing failed: the approval has no customer link. Revoke approval and delete token.
-      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
-      if (abortErr) console.error("[connect-supabase] signin_abort failed after whoErr", abortErr.message);
+      await abortWithRetry(state, secretName, "whoErr");
       return say("⚠", "Sign-in could not be completed", [
         "GuardOps approved the connection but could not record who you are. Please try again.",
         "Nothing was connected.",
@@ -343,8 +356,7 @@ Deno.serve(async (req) => {
     if (handErr) {
       console.error("[connect-supabase] site_handoff_make failed", handErr.message);
       // Handoff could not be created. Revoke approval and delete token so nothing is left orphaned.
-      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
-      if (abortErr) console.error("[connect-supabase] signin_abort failed after handErr", abortErr.message);
+      await abortWithRetry(state, secretName, "handErr");
       return say("⚠", "Sign-in could not be completed", [
         "GuardOps approved the connection but could not open your dashboard page.",
         "Please try signing in again.",
