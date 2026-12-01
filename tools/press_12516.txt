@@ -1,0 +1,10 @@
+﻿PRESS RESULT board 12516
+
+SQL lauttgnmksnxohigaqee | SELECT pg_advisory_lock(99915), 'blocked' | expect: blocked
+ANSWER: TIMED OUT
+NO MATCH
+
+SQL lauttgnmksnxohigaqee | SELECT 42 | expect: 42
+ANSWER: 42
+MATCH
+

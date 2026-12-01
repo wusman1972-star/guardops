@@ -1,0 +1,3 @@
+﻿press_it board 12515 SQL lauttgnmksnxohigaqee | MATCH | expect: [1] got: [1]
+press_it board 12515: wrote C:\Users\T480\Desktop\guardops-install\tools\press_12515.txt
+press_it board 12515: filed on floor as board 12519

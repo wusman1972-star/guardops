@@ -64,8 +64,13 @@ foreach ($rawLine in $callLines) {
 
         $answer = ''
         try {
-            $out    = & $psql $dbUrl -t -A -c $stmt 2>&1
-            $answer = ($out -join ' ').Trim()
+            $out    = & $psql $dbUrl -t -A -q -c "SET lock_timeout='15s'; SET statement_timeout='15s';" -c $stmt 2>&1
+            $joined = ($out -join ' ').Trim()
+            if ($LASTEXITCODE -ne 0 -and $joined -match 'timeout') {
+                $answer = 'TIMED OUT'
+            } else {
+                $answer = $joined
+            }
         } catch {
             $answer = "ERROR: $_"
         }
@@ -106,7 +111,7 @@ foreach ($rawLine in $callLines) {
 
 # Write to tools/press_<board>.txt
 try {
-    Set-Content -LiteralPath $outFile -Value ($resultLines -join "`n") -Encoding UTF8
+    Set-Content -LiteralPath $outFile -Value ($resultLines -join "`n") -Encoding UTF8 -ErrorAction Stop
     Log("press_it board ${BoardId}: wrote $outFile")
 } catch {
     Log("press_it board ${BoardId}: could not write $outFile : $_")
@@ -131,7 +136,11 @@ SELECT guardops.board_add(
 try {
     $out = & $psql $dbUrl -t -A -c $sql 2>&1
     $filed = ($out | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
-    Log("press_it board ${BoardId}: filed on floor as board $filed")
+    if ($filed) {
+        Log("press_it board ${BoardId}: filed on floor as board $filed")
+    } else {
+        Log("press_it board ${BoardId}: floor filing returned no board id - output: $(($out -join ' ').Trim())")
+    }
 } catch {
     Log("press_it board ${BoardId}: could not file on floor: $_")
 }

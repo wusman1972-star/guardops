@@ -1,0 +1,4 @@
+﻿press_it board 12516 SQL lauttgnmksnxohigaqee | NO MATCH | expect: [blocked] got: [TIMED OUT]
+press_it board 12516 SQL lauttgnmksnxohigaqee | MATCH | expect: [42] got: [42]
+press_it board 12516: wrote C:\Users\T480\Desktop\guardops-install\tools\press_12516.txt
+press_it board 12516: filed on floor as board 12518

@@ -1,0 +1,6 @@
+﻿PRESS RESULT board 12515
+
+SQL lauttgnmksnxohigaqee | select 1 | expect: 1
+ANSWER: 1
+MATCH
+
