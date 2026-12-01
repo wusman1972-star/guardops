@@ -586,11 +586,12 @@ Deno.serve(async (req) => {
     }
 
     // Count the customer's projects to decide where to land.
-    // More than one project → pick.html so the customer can choose.
-    // One or none → start.html as before.
-    // Best-effort: a failed count defaults to start.html.
+    // Confirmed zero        → start.html (nothing to pick).
+    // One or more projects  → pick.html  (pick.html fetches the list itself).
+    // Failed / threw        → pick.html  (pick.html shows its own error; start.html is a dead end).
+    // null means the fetch never gave us a confirmed number; 0 means a real empty list.
     const orgSet = new Set(orgs.map((o) => o.id));
-    let projectCount = 0;
+    let projectCount: number | null = null;
     {
       const ctrl = new AbortController();
       const tId  = setTimeout(() => ctrl.abort(), 8_000);
@@ -616,9 +617,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    const landingPage = projectCount > 1
-      ? `${SITE_BASE}/pick.html?hand=${handoff}`
-      : `${SITE_BASE}/start.html?hand=${handoff}`;
+    const landingPage = projectCount === 0
+      ? `${SITE_BASE}/start.html?hand=${handoff}`
+      : `${SITE_BASE}/pick.html?hand=${handoff}`;
 
     // Handoff confirmed. Retire older sessions now — doing it here (not inside
     // signin_who) means a failed handoff leaves the customer's prior sessions live.
