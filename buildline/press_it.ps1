@@ -62,20 +62,28 @@ foreach ($rawLine in $callLines) {
         $stmt   = $Matches[2].Trim()
         $expect = $Matches[3].Trim()
 
-        $answer = ''
+        $answer     = ''
+        $callFailed = $false
         try {
             $out    = & $psql $dbUrl -t -A -q -c "SET lock_timeout='15s'; SET statement_timeout='15s';" -c $stmt 2>&1
             $joined = ($out -join ' ').Trim()
-            if ($LASTEXITCODE -ne 0 -and $joined -match 'timeout') {
-                $answer = 'TIMED OUT'
+            if ($LASTEXITCODE -ne 0) {
+                if ($joined -match 'timeout') {
+                    $answer = 'TIMED OUT'
+                } else {
+                    $answer     = "ERROR: $joined"
+                    $callFailed = $true
+                }
             } else {
                 $answer = $joined
             }
         } catch {
-            $answer = "ERROR: $_"
+            $answer     = "ERROR: $_"
+            $callFailed = $true
         }
 
-        $verdict = if ($answer -like "*$expect*") { 'MATCH' } else { 'NO MATCH' }
+        $esc     = [System.Management.Automation.WildcardPattern]::Escape($expect)
+        $verdict = if ($callFailed) { 'NO MATCH' } elseif ($answer -like "*$esc*") { 'MATCH' } else { 'NO MATCH' }
         $resultLines += "SQL $ref | $stmt | expect: $expect"
         $resultLines += "ANSWER: $answer"
         $resultLines += $verdict
@@ -87,15 +95,18 @@ foreach ($rawLine in $callLines) {
         $url    = $Matches[2].Trim()
         $expect = $Matches[3].Trim()
 
-        $answer = ''
+        $answer     = ''
+        $callFailed = $false
         try {
             $resp   = Invoke-WebRequest -Method $method -Uri $url -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop
             $answer = "$($resp.StatusCode) $($resp.Content)"
         } catch {
-            $answer = "ERROR: $_"
+            $answer     = "ERROR: $_"
+            $callFailed = $true
         }
 
-        $verdict = if ($answer -like "*$expect*") { 'MATCH' } else { 'NO MATCH' }
+        $esc     = [System.Management.Automation.WildcardPattern]::Escape($expect)
+        $verdict = if ($callFailed) { 'NO MATCH' } elseif ($answer -like "*$esc*") { 'MATCH' } else { 'NO MATCH' }
         $resultLines += "HTTP $method $url | expect: $expect"
         $resultLines += "ANSWER: $answer"
         $resultLines += $verdict

@@ -1,0 +1,14 @@
+﻿PRESS RESULT board 12526
+
+SQL lauttgnmksnxohigaqee | SELECT 'match' FROM no_tbl_match | expect: match
+ANSWER: ERROR: ERROR:  relation "no_tbl_match" does not exist LINE 1: SELECT 'match' FROM no_tbl_match                             ^
+NO MATCH
+
+HTTP GET https://lauttgnmksnxohigaqee.supabase.co/rest/v1/no_such_proof2 | expect: No API key
+ANSWER: ERROR: {"message":"No API key found in request","hint":"No `apikey` request header or url param was found."}
+NO MATCH
+
+SQL lauttgnmksnxohigaqee | SELECT 1 | expect: 1
+ANSWER: 1
+MATCH
+
