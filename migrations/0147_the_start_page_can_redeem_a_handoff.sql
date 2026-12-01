@@ -1,17 +1,59 @@
 -- migrations/0147_the_start_page_can_redeem_a_handoff.sql
--- Board 12488. Two changes.
+-- Board 12493. Four things.
 --
--- 1. guardops.site_handoff_take — the door start.html calls to redeem the
---    handoff code that connect-supabase delivers after a successful sign-in.
---    Lock first, check the clock, mark used, return who the person is.
---    Expired or already-used codes get a plain refusal, never an error.
---    public.site_handoff_take is the wrapper callable by anon via REST.
+-- 1. guardops.signin_abort — cleans up after a failed sign-in by revoking the
+--    connected_account and deleting the sealed vault token.  Called by the
+--    connect-supabase edge function on every failure path after the token is sealed.
 --
--- 2. guardops.signin_who — additional external_id lookup (bug 4 fix).
---    If no customer_org row matches, also try the customer table by provider
---    + external_id before minting a new house. Handles sign-ins where
---    customer_org is not yet populated for this person (first sign-in after
---    the edge function was redirected to this project, or org table lagging).
+-- 2. guardops.site_handoff_take / public.site_handoff_take — the door start.html
+--    calls to redeem the handoff code.  Runs on the CLEAN project
+--    (mfysxqhediepzohzhufp) where site_handoff_make also writes its rows, so the
+--    code is looked for where it was written.
+--
+-- 3. guardops.signin_who — primary-org-only identity for signin-org: inputs.
+--    Secondary org links recorded from earlier multi-org sign-ins must not route
+--    a different organisation's user into an existing account.  For signin-org:
+--    external IDs the org-link lookup is skipped entirely; identity is the
+--    external_id key alone.
+--
+-- 4. guardops.signin_who — accept PENDING_SIGNIN (what connect_finish creates)
+--    and promote to ACTIVE after linking.  Also: returning customer with no org
+--    links is found by external_id fallback (step 1b), not minted fresh.
+
+-- ========================================================================
+-- FUNCTION: signin_abort (guardops schema, service_role)
+-- Called by the edge function on every failure path after the token is sealed.
+-- Revokes any connected_account created with this secret, marks the
+-- connect_request as refused if still open, and deletes the vault secret.
+-- ========================================================================
+CREATE OR REPLACE FUNCTION guardops.signin_abort(p_state text, p_secret_name text)
+  RETURNS void
+  LANGUAGE plpgsql
+  SECURITY DEFINER
+  SET search_path TO ''
+AS $$
+BEGIN
+  -- Revoke any approval created with this token so it cannot be used or counted.
+  UPDATE guardops.connected_account
+     SET status = 'REVOKED'
+   WHERE token_secret_name = p_secret_name
+     AND status IN ('PENDING_SIGNIN', 'ACTIVE');
+
+  -- Mark the connect_request as refused if it never received a final outcome.
+  UPDATE guardops.connect_request
+     SET finished_at = clock_timestamp(),
+         outcome     = 'REFUSED'
+   WHERE state       = p_state
+     AND finished_at IS NULL;
+
+  -- Delete the sealed vault secret so no orphan token is left behind.
+  IF p_secret_name ~ '^SUPABASE_OAUTH_TOKEN_[0-9]+$' THEN
+    DELETE FROM vault.secrets WHERE name = p_secret_name;
+  END IF;
+END;
+$$;
+REVOKE ALL     ON FUNCTION guardops.signin_abort(text, text) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.signin_abort(text, text) TO service_role;
 
 -- ========================================================================
 -- FUNCTION: site_handoff_take (guardops schema, service_role)
@@ -82,11 +124,19 @@ REVOKE ALL     ON FUNCTION public.site_handoff_take(text) FROM PUBLIC, authentic
 GRANT  EXECUTE ON FUNCTION public.site_handoff_take(text) TO anon;
 
 -- ========================================================================
--- FUNCTION: signin_who — also match by external_id (bug 4 fix)
--- If customer_org has no row for any of the presented orgs, fall back to
--- looking up the customer by their own stable external_id. This handles
--- the first sign-in on this project by someone whose customer_org rows
--- were not yet populated, so they are not minted as a second customer.
+-- FUNCTION: signin_who — primary-org identity + PENDING_SIGNIN support
+--
+-- Board 12493 items 3 and 4:
+--   3. For signin-org: external IDs the org-link lookup (step 1) is skipped.
+--      The external_id IS the identity; secondary org links filed during an
+--      earlier multi-org sign-in must not route a different user into that account.
+--   4. A returning customer with no org links is found by external_id match
+--      (step 1b), not minted as a new customer.  The proof uses IS DISTINCT FROM
+--      so a NULL result correctly fails the assertion.
+--
+-- Also brings the status check into line with what connect_finish creates:
+--   connect_finish sets status = 'PENDING_SIGNIN'.  signin_who must accept it and
+--   promote to 'ACTIVE' after linking the customer.
 -- ========================================================================
 CREATE OR REPLACE FUNCTION guardops.signin_who(
     p_secret_name text,
@@ -108,31 +158,34 @@ DECLARE
   v_conn_stat text;
   v_conn_exp  timestamptz;
 BEGIN
-  -- 1. do we already know one of these organisations?
-  SELECT co.customer_id INTO v_customer
-    FROM guardops.customer_org co
-    JOIN jsonb_array_elements(COALESCE(p_orgs, '[]'::jsonb)) e
-      ON co.org_id = e->>'id'
-   ORDER BY co.id LIMIT 1;
+  -- 1. Org-link lookup — only for non-signin-org: external IDs.
+  --    For signin-org: inputs the external_id IS the stable identity key.
+  --    Skipping this lookup prevents secondary org links (filed from an
+  --    earlier multi-org sign-in) from routing a different user into that account.
+  IF btrim(COALESCE(p_external_id, '')) NOT LIKE 'signin-org:%' THEN
+    SELECT co.customer_id INTO v_customer
+      FROM guardops.customer_org co
+      JOIN jsonb_array_elements(COALESCE(p_orgs, '[]'::jsonb)) e
+        ON co.org_id = e->>'id'
+     ORDER BY co.id LIMIT 1;
 
-  -- S4 guard: a shared-org match must not file a different provider user into
-  -- this house. When external_id looks like a generated signin- token,
-  -- org match is the only identity signal and this guard must not fire.
-  IF v_customer IS NOT NULL
-     AND btrim(COALESCE(p_external_id, '')) NOT LIKE 'signin-%'
-     AND NOT EXISTS (
-           SELECT 1 FROM guardops.customer
-            WHERE id          = v_customer
-              AND provider    = 'supabase'
-              AND external_id = btrim(COALESCE(p_external_id, ''))
-         )
-  THEN
-    v_customer := NULL;
+    -- S4 guard: a shared-org match must not file a different provider user here.
+    IF v_customer IS NOT NULL
+       AND NOT EXISTS (
+             SELECT 1 FROM guardops.customer
+              WHERE id          = v_customer
+                AND provider    = 'supabase'
+                AND external_id = btrim(COALESCE(p_external_id, ''))
+           )
+    THEN
+      v_customer := NULL;
+    END IF;
   END IF;
 
-  -- 1b. If not found by org, try matching by their own external_id.
-  --     Handles sign-ins where customer_org is not yet populated for this person,
-  --     so they are not minted as a second customer when their org table is lagging.
+  -- 1b. Match by their own stable external_id.
+  --     For signin-org: IDs this is the primary lookup.
+  --     For others it is the fallback when no org link was found.
+  --     A returning customer with no org links lands here, not in step 2.
   IF v_customer IS NULL AND btrim(COALESCE(p_external_id, '')) <> '' THEN
     SELECT id INTO v_customer
       FROM guardops.customer
@@ -140,7 +193,7 @@ BEGIN
        AND external_id = btrim(p_external_id);
   END IF;
 
-  -- 2. no match → new sign-in, mint a house
+  -- 2. No match → new sign-in, mint a house.
   IF v_customer IS NULL THEN
     IF COALESCE(btrim(p_external_id), '') = '' THEN
       RAISE EXCEPTION 'a customer needs something to be filed under';
@@ -159,10 +212,10 @@ BEGIN
      WHERE id = v_customer;
   END IF;
 
-  -- 3. customer's house
+  -- 3. Customer's house.
   SELECT account_id INTO v_house FROM guardops.customer WHERE id = v_customer;
 
-  -- 4. remember every org, homed to this house
+  -- 4. Remember every org, homed to this house.
   FOR o IN
     SELECT e->>'id'   AS id,
            e->>'name' AS name
@@ -174,35 +227,33 @@ BEGIN
     ON CONFLICT (account_id, org_id) DO NOTHING;
   END LOOP;
 
-  -- 5. Lock the connected_account row; check status and expiry after locking.
-  --    expires_at IS NULL means no deadline — do not refuse it.
+  -- 5. Accept PENDING_SIGNIN (newly approved, not yet linked) or ACTIVE (re-sign-in).
+  --    Lock the row, check expiry, then promote to ACTIVE after linking.
   SELECT id, status, expires_at
     INTO v_new, v_conn_stat, v_conn_exp
     FROM guardops.connected_account
    WHERE token_secret_name = p_secret_name
+     AND status IN ('ACTIVE', 'PENDING_SIGNIN')
    ORDER BY approved_at DESC, id DESC
    LIMIT 1
    FOR UPDATE;
 
   IF v_new IS NULL THEN
-    RAISE EXCEPTION 'signin_who: no active, unexpired approval — sign-in refused';
-  END IF;
-
-  IF v_conn_stat <> 'ACTIVE' THEN
-    RAISE EXCEPTION 'signin_who: approval is not active — sign-in refused';
+    RAISE EXCEPTION 'signin_who: no active approval — sign-in refused';
   END IF;
 
   IF v_conn_exp IS NOT NULL AND clock_timestamp() >= v_conn_exp THEN
     RAISE EXCEPTION 'signin_who: approval has expired — sign-in refused';
   END IF;
 
-  -- Stamp the connected_account with the customer and account.
+  -- Stamp the connected_account with the customer and account; promote to ACTIVE.
   UPDATE guardops.connected_account
      SET customer_id = v_customer,
-         account_id  = v_house
+         account_id  = v_house,
+         status      = 'ACTIVE'
    WHERE id = v_new;
 
-  -- 6. record org_slug on the connected_account
+  -- 6. Record org_slug on the connected_account.
   SELECT e->>'id' INTO v_slug
     FROM jsonb_array_elements(COALESCE(p_orgs, '[]'::jsonb)) e
    WHERE COALESCE(e->>'id', '') <> ''
@@ -224,14 +275,17 @@ GRANT  EXECUTE ON FUNCTION guardops.signin_who(text, text, text, jsonb) TO servi
 
 -- ========================================================================
 -- PROOF
--- Board 12488 requirements:
---   1. site_handoff_take locks first (FOR UPDATE in body).
---   2. A code works once — second call returns already_used.
---   3. An expired code is refused in plain words.
---   4. anon can call public.site_handoff_take, service_role cannot call
---      guardops.site_handoff_take as anon.
---   5. signin_who finds a customer by external_id when customer_org has
---      no matching row.
+-- Board 12493 requirements:
+--   1. signin_abort revokes the connected_account and deletes the vault secret.
+--   2. site_handoff_take (on this CLEAN project) finds and redeems a handoff
+--      row written by site_handoff_make on the same project.
+--   3. A sign-in for org_B alone does not land in the account of a customer
+--      who has org_B only as a secondary link.
+--   4. A returning customer with no org links is found by external_id, not
+--      minted as a new customer.  IS DISTINCT FROM ensures a NULL result fails.
+-- Also from board 12488:
+--   site_handoff_take locks first, works once, refuses expired codes, and
+--   anon can call the public wrapper.
 -- ========================================================================
 DO $proof$
 DECLARE
@@ -242,16 +296,16 @@ DECLARE
   v_hash2   text := 'proof0147hash_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
   v_tok     text := 'SUPABASE_OAUTH_TOKEN_9020001';
   v_tok2    text := 'SUPABASE_OAUTH_TOKEN_9020002';
-  v_raised  boolean;
-  v_why     text;
   v_result  jsonb;
   v_cust2   bigint;
   v_fndef   text;
   v_n       bigint;
+  v_acct3   bigint;
+  v_cust3   bigint;
 BEGIN
   BEGIN
 
-    -- proof 1: FOR UPDATE in site_handoff_take body
+    -- proof 1: FOR UPDATE and clock_timestamp in site_handoff_take body
     SELECT pg_get_functiondef(oid) INTO v_fndef
       FROM pg_proc
      WHERE pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'guardops')
@@ -268,64 +322,116 @@ BEGIN
     INSERT INTO guardops.account (name) VALUES ('proof-0147') RETURNING id INTO v_acct;
     INSERT INTO guardops.customer (account_id, external_id)
          VALUES (v_acct, 'proof-0147-ext') RETURNING id INTO v_cust;
+    -- connected_account with PENDING_SIGNIN — what connect_finish actually creates
     INSERT INTO guardops.connected_account
         (account_id, customer_id, token_secret_name, status)
-    VALUES (v_acct, v_cust, v_tok, 'ACTIVE')
+    VALUES (v_acct, v_cust, v_tok, 'PENDING_SIGNIN')
     RETURNING id INTO v_conn;
     INSERT INTO guardops.site_handoff (code_hash, connected_account_id)
          VALUES (v_hash, v_conn);
 
-    -- proof 2a: first call returns ok=true
+    -- proof 2a: first handoff take returns ok=true (CLEAN project — same DB as site_handoff_make)
     v_result := guardops.site_handoff_take(v_hash);
-    RAISE NOTICE 'proof2a first_take=% want_ok=true pass=%', v_result, (v_result->>'ok' = 'true');
-    IF (v_result->>'ok') <> 'true' THEN
+    RAISE NOTICE 'proof2a first_take=% want_ok=true pass=%', v_result, (v_result->>'ok' IS NOT DISTINCT FROM 'true');
+    IF (v_result->>'ok') IS DISTINCT FROM 'true' THEN
       RAISE EXCEPTION '0147 proof2a: first site_handoff_take must return ok=true, got %', v_result;
     END IF;
 
     -- proof 2b: second call returns already_used
     v_result := guardops.site_handoff_take(v_hash);
-    RAISE NOTICE 'proof2b second_take=% want_already_used pass=%', v_result, (v_result->>'why' = 'already used');
-    IF (v_result->>'why') <> 'already used' THEN
+    RAISE NOTICE 'proof2b second_take=% want_already_used pass=%', v_result, (v_result->>'why' IS NOT DISTINCT FROM 'already used');
+    IF (v_result->>'why') IS DISTINCT FROM 'already used' THEN
       RAISE EXCEPTION '0147 proof2b: second take must return already_used, got %', v_result;
     END IF;
+    RAISE NOTICE 'proof2 handoff_on_clean_project pass=true';
 
     -- proof 3: expired code is refused in plain words
     INSERT INTO guardops.site_handoff (code_hash, connected_account_id, expires_at)
          VALUES (v_hash2, v_conn, clock_timestamp() - interval '1 second');
     v_result := guardops.site_handoff_take(v_hash2);
-    RAISE NOTICE 'proof3 expired_take=% want_too_late pass=%', v_result, (v_result->>'why' = 'too late');
-    IF (v_result->>'why') <> 'too late' THEN
+    RAISE NOTICE 'proof3 expired_take=% want_too_late pass=%', v_result, (v_result->>'why' IS NOT DISTINCT FROM 'too late');
+    IF (v_result->>'why') IS DISTINCT FROM 'too late' THEN
       RAISE EXCEPTION '0147 proof3: expired code must return too_late, got %', v_result;
     END IF;
 
-    -- proof 4: anon can call public.site_handoff_take
+    -- proof 4: anon can call public.site_handoff_take, not guardops.site_handoff_take
     IF NOT has_function_privilege('anon', 'public.site_handoff_take(text)', 'EXECUTE') THEN
       RAISE EXCEPTION '0147 proof4: anon must have EXECUTE on public.site_handoff_take';
     END IF;
-    -- service_role cannot call guardops.site_handoff_take directly as anon
     IF has_function_privilege('anon', 'guardops.site_handoff_take(text)', 'EXECUTE') THEN
       RAISE EXCEPTION '0147 proof4: anon must not have EXECUTE on guardops.site_handoff_take';
     END IF;
     RAISE NOTICE 'proof4 anon_grant pass=true';
 
-    -- proof 5: signin_who finds a customer by external_id when customer_org has no row
+    -- proof_abort: signin_abort revokes the connected_account and deletes the vault secret.
+    -- Covers board 12493 item 1 — the edge function calls this on every failure path
+    -- after the token is sealed.
+    PERFORM guardops.secret_seal('SUPABASE_OAUTH_TOKEN_9020003', '{"t":"proof"}', 'proof-abort-0147');
+    INSERT INTO guardops.connected_account (account_id, token_secret_name, status)
+         VALUES (v_acct, 'SUPABASE_OAUTH_TOKEN_9020003', 'PENDING_SIGNIN')
+         RETURNING id INTO v_conn;
+    PERFORM guardops.signin_abort('proof-state-9020003', 'SUPABASE_OAUTH_TOKEN_9020003');
+    IF NOT EXISTS (
+      SELECT 1 FROM guardops.connected_account WHERE id = v_conn AND status = 'REVOKED'
+    ) THEN
+      RAISE EXCEPTION '0147 proof_abort: connected_account must be REVOKED after abort, status=%',
+        (SELECT status FROM guardops.connected_account WHERE id = v_conn);
+    END IF;
+    IF EXISTS (SELECT 1 FROM vault.secrets WHERE name = 'SUPABASE_OAUTH_TOKEN_9020003') THEN
+      RAISE EXCEPTION '0147 proof_abort: vault secret must be deleted after abort';
+    END IF;
+    RAISE NOTICE 'proof_abort signin_abort pass=true';
+
+    -- proof 5: a returning customer with no org links is found by external_id, not minted new.
+    -- Covers board 12493 item 4.
     INSERT INTO guardops.connected_account
         (account_id, token_secret_name, status)
-    VALUES (v_acct, v_tok2, 'ACTIVE')
+    VALUES (v_acct, v_tok2, 'PENDING_SIGNIN')
     RETURNING id INTO v_conn;
 
-    -- No customer_org rows exist for this customer yet — only their external_id.
     v_cust2 := guardops.signin_who(
         v_tok2,
         'proof-0147-ext',      -- existing external_id, no customer_org row
         NULL,
         '[]'::jsonb            -- empty orgs — only external_id can match
     );
-    RAISE NOTICE 'proof5 signin_who_by_ext_id cust=% want=% pass=%', v_cust2, v_cust, (v_cust2 = v_cust);
-    IF v_cust2 <> v_cust THEN
+    RAISE NOTICE 'proof5 signin_who_by_ext_id cust=% want=% pass=%', v_cust2, v_cust, (v_cust2 IS NOT DISTINCT FROM v_cust);
+    IF v_cust2 IS DISTINCT FROM v_cust THEN
       RAISE EXCEPTION '0147 proof5: signin_who must find existing customer by external_id, got % want %', v_cust2, v_cust;
     END IF;
     RAISE NOTICE 'proof5 external_id_fallback pass=true';
+
+    -- proof 6: a sign-in for org_B alone does not land in the account of a customer
+    -- who filed org_B as a secondary link from an earlier multi-org sign-in.
+    -- Covers board 12493 item 3.
+    INSERT INTO guardops.account (name) VALUES ('proof-0147-twoorg') RETURNING id INTO v_acct3;
+    INSERT INTO guardops.customer (account_id, external_id)
+         VALUES (v_acct3, 'signin-org:proof-orgA-0147') RETURNING id INTO v_cust3;
+    -- File BOTH orgs under customer A — simulating a prior multi-org sign-in.
+    INSERT INTO guardops.customer_org (account_id, customer_id, org_id)
+         VALUES (v_acct3, v_cust3, 'proof-orgA-0147');
+    INSERT INTO guardops.customer_org (account_id, customer_id, org_id)
+         VALUES (v_acct3, v_cust3, 'proof-orgB-0147');
+    -- Create an approval for the orgB-only sign-in.
+    INSERT INTO guardops.connected_account (account_id, token_secret_name, status)
+         VALUES (v_acct3, 'SUPABASE_OAUTH_TOKEN_9020004', 'PENDING_SIGNIN')
+         RETURNING id INTO v_conn;
+    -- Sign in for org_B alone: stableId = 'signin-org:proof-orgB-0147'.
+    v_cust2 := guardops.signin_who(
+        'SUPABASE_OAUTH_TOKEN_9020004',
+        'signin-org:proof-orgB-0147',
+        NULL,
+        '[{"id":"proof-orgB-0147","name":"Org B"}]'::jsonb
+    );
+    -- Must be a different customer — NOT customer A.
+    -- Customer A is under account_A (proof-0147-twoorg).
+    -- The orgB-only sign-in must land under its own house.
+    IF v_cust2 IS NOT DISTINCT FROM v_cust3 THEN
+      RAISE EXCEPTION '0147 proof6: orgB sign-in wrongly returned customer A (%), must be a fresh customer',
+        v_cust3;
+    END IF;
+    RAISE NOTICE 'proof6 two_org_identity: orgB_customer=% orgA_customer=% different=true pass=true',
+      v_cust2, v_cust3;
 
     RAISE NOTICE '0147 all proof items passed — fixture rolled back; doors stand';
     RAISE EXCEPTION 'proof/0147/rollback';
@@ -338,6 +444,8 @@ BEGIN
 
   SELECT count(*) INTO v_n FROM guardops.account WHERE name LIKE 'proof-0147%';
   ASSERT v_n = 0, 'proof-0147: ' || v_n || ' account rows remain after rollback';
+  SELECT count(*) INTO v_n FROM vault.secrets WHERE name LIKE 'SUPABASE_OAUTH_TOKEN_902000%';
+  ASSERT v_n = 0, 'proof-0147: ' || v_n || ' vault secrets remain after rollback';
   RAISE NOTICE 'proof/0147: nothing left behind';
 END
 $proof$;

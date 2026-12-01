@@ -294,8 +294,9 @@ Deno.serve(async (req) => {
     });
     if (finErr) {
       console.error("[connect-supabase] connect_finish APPROVED failed", finErr.message);
-      // Finalisation failed: the approval was not recorded. Stop now so the person is
-      // not told they are connected when the record says otherwise.
+      // Approval was not recorded. Clean up the sealed token so nothing is left behind.
+      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
+      if (abortErr) console.error("[connect-supabase] signin_abort failed after finErr", abortErr.message);
       return say("⚠", "Sign-in could not be recorded", [
         "GuardOps approved your sign-in but could not record the finalisation.",
         "Please try signing in again.",
@@ -310,7 +311,9 @@ Deno.serve(async (req) => {
     });
     if (whoErr) {
       console.error("[connect-supabase] signin_who failed", whoErr.message);
-      // Do not say "You're connected" — the approval has no customer link yet.
+      // Filing failed: the approval has no customer link. Revoke approval and delete token.
+      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
+      if (abortErr) console.error("[connect-supabase] signin_abort failed after whoErr", abortErr.message);
       return say("⚠", "Sign-in could not be completed", [
         "GuardOps approved the connection but could not record who you are. Please try again.",
         "Nothing was connected.",
@@ -324,10 +327,12 @@ Deno.serve(async (req) => {
     });
     if (handErr) {
       console.error("[connect-supabase] site_handoff_make failed", handErr.message);
-      return say("✓", "You're connected", [
-        "GuardOps can now see the shape of your database.",
-        "It cannot read what is inside it.",
-        `We could not open your page just now. Go to ${SITE_BASE} and sign in again.`,
+      // Handoff could not be created. Revoke approval and delete token so nothing is left orphaned.
+      const { error: abortErr } = await clean.rpc("signin_abort", { p_state: state, p_secret_name: secretName });
+      if (abortErr) console.error("[connect-supabase] signin_abort failed after handErr", abortErr.message);
+      return say("⚠", "Sign-in could not be completed", [
+        "GuardOps approved the connection but could not open your dashboard page.",
+        "Please try signing in again.",
       ]);
     }
 
