@@ -81,10 +81,9 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
           <span class="pip open"></span>
         </div>
         <div class="step waiting" id="step2">
-          <label for="db" class="head">Point it at your database</label>
-          <div class="small">Not open yet. When it is: the one your AI builds in. GuardOps puts its own tables in there to hold your record, reads your tables and never changes them, and nothing is copied anywhere else.</div>
-          <input id="db" name="db" type="text" class="field" placeholder="postgresql://..." autocomplete="off" disabled>
-          <div><button type="button" class="btn" id="connect" disabled>Connect</button></div>
+          <span class="head">Sign in to Supabase</span>
+          <div class="small">Not open yet. When it is: GuardOps looks at the shape of your database, the tables, the columns, what changed. It never writes anything in there and it never reads what is inside.</div>
+          <div><button type="button" class="btn" id="supabase" disabled>Sign in to Supabase</button></div>
         </div>
       </div>
 
