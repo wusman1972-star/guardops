@@ -2,20 +2,35 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const AUTHORIZE = "https://api.supabase.com/v1/oauth/authorize";
-const TOKEN = "https://api.supabase.com/v1/oauth/token";
-const ORGS = "https://api.supabase.com/v1/organizations";
+const TOKEN     = "https://api.supabase.com/v1/oauth/token";
+const ORGS      = "https://api.supabase.com/v1/organizations";
 
 // Where the customer website is served from. It cannot be supabase.co: proven in
 // a real browser on 7 Oct, a function reply arrives as text/plain whatever the
 // function sets, so a web page shows as its own source code.
 const SITE_BASE = "https://guardops.getflowops.app";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+// OLD project — auto-injected by Supabase when this function runs.
+// Its vault holds the OAuth client credentials. The redirect URI is also
+// registered against this project, so Supabase sends callbacks here.
+const SUPABASE_URL             = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-if (!SUPABASE_URL) throw new Error("[connect-supabase] SUPABASE_URL env var is not set");
+if (!SUPABASE_URL)              throw new Error("[connect-supabase] SUPABASE_URL env var is not set");
 if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("[connect-supabase] SUPABASE_SERVICE_ROLE_KEY env var is not set");
 
-const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+// CLEAN project — all handshake, session, and customer records live here.
+// Store its URL and service key as function secrets on the OLD project.
+const CLEAN_URL = Deno.env.get("CLEAN_SUPABASE_URL");
+const CLEAN_KEY = Deno.env.get("CLEAN_SUPABASE_SERVICE_ROLE_KEY");
+if (!CLEAN_URL) throw new Error("[connect-supabase] CLEAN_SUPABASE_URL env var is not set");
+if (!CLEAN_KEY) throw new Error("[connect-supabase] CLEAN_SUPABASE_SERVICE_ROLE_KEY env var is not set");
+
+// self: OLD project — only for reading OAuth credentials from its vault.
+const self_ = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+// clean: CLEAN project — all door calls (connect_*, signin_who, site_handoff_make).
+const clean = createClient(CLEAN_URL, CLEAN_KEY);
+
+// Supabase's registered redirect URI stays on the OLD project.
 const REDIRECT_URI = `${SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/connect-supabase/callback`;
 
 function b64url(bytes: Uint8Array) {
@@ -33,7 +48,7 @@ async function hashOf(text: string) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function secret(name: string): Promise<string | null> {
-  const { data, error } = await db.rpc("secret_read", { p_name: name });
+  const { data, error } = await self_.rpc("secret_read", { p_name: name });
   if (error) console.error("[connect-supabase] secret_read failed", name, error.message);
   return (data as string) ?? null;
 }
@@ -57,7 +72,7 @@ function say(mark: string, title: string, lines: string[]) {
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   const leg = url.pathname.split("/").pop();
-  const clientId = await secret("SUPABASE_OAUTH_CLIENT_ID");
+  const clientId     = await secret("SUPABASE_OAUTH_CLIENT_ID");
   const clientSecret = await secret("SUPABASE_OAUTH_CLIENT_SECRET");
 
   if (!clientId || !clientSecret) {
@@ -67,10 +82,11 @@ Deno.serve(async (req) => {
     ]);
   }
 
+  // ── START ──────────────────────────────────────────────────────────────────
   if (leg === "start" || leg === "login" || leg === "connect-supabase") {
-    const state = randomText();
+    const state    = randomText();
     const verifier = randomText(48);
-    const { error } = await db.rpc("connect_start", { p_state: state, p_verifier: verifier });
+    const { error } = await clean.rpc("connect_start", { p_state: state, p_verifier: verifier });
     if (error) {
       return say("⚠", "That didn't start", [
         "GuardOps could not begin the sign-in just now.",
@@ -78,26 +94,26 @@ Deno.serve(async (req) => {
       ]);
     }
     const go = new URL(AUTHORIZE);
-    go.searchParams.set("response_type", "code");
-    go.searchParams.set("client_id", clientId);
-    go.searchParams.set("redirect_uri", REDIRECT_URI);
-    go.searchParams.set("state", state);
-    go.searchParams.set("code_challenge", await challengeFor(verifier));
+    go.searchParams.set("response_type",     "code");
+    go.searchParams.set("client_id",         clientId);
+    go.searchParams.set("redirect_uri",      REDIRECT_URI);
+    go.searchParams.set("state",             state);
+    go.searchParams.set("code_challenge",    await challengeFor(verifier));
     go.searchParams.set("code_challenge_method", "S256");
-    // Bind the flow to the browser that started it. The callback verifies this
-    // cookie matches the state parameter before exchanging tokens.
+    // Cookie name is scoped to this flow so two tabs do not overwrite each other.
     return new Response(null, {
       status: 302,
       headers: new Headers({
-        Location: go.toString(),
-        "Set-Cookie": `gops_flow_state=${state}; Path=/functions/v1/connect-supabase/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
+        Location:    go.toString(),
+        "Set-Cookie": `gops_state_${state}=1; Path=/functions/v1/connect-supabase/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
         "Cache-Control": "no-store",
       }),
     });
   }
 
+  // ── CALLBACK ───────────────────────────────────────────────────────────────
   if (leg === "callback") {
-    const code = url.searchParams.get("code");
+    const code  = url.searchParams.get("code");
     const state = url.searchParams.get("state");
     if (!code || !state) {
       return say("•", "Sign-in wasn't finished", [
@@ -106,16 +122,16 @@ Deno.serve(async (req) => {
       ]);
     }
 
-    // Verify the state parameter matches the browser-bound cookie to prevent
-    // cross-site request forgery.
-    const cookieState = cookieVal(req, "gops_flow_state");
-    if (!cookieState || cookieState !== state) {
+    // Per-flow cookie prevents CSRF. Each start sets its own cookie so
+    // simultaneous flows in different tabs do not cross.
+    const flowCookie = cookieVal(req, `gops_state_${state}`);
+    if (!flowCookie) {
       return say("⚠", "Sign-in link was not valid", [
         "The sign-in could not be verified. Please start again.",
       ]);
     }
 
-    const { data: verifier, error: takeErr } = await db.rpc("connect_take", { p_state: state });
+    const { data: verifier, error: takeErr } = await clean.rpc("connect_take", { p_state: state });
     if (takeErr) {
       console.error("[connect-supabase] connect_take failed", takeErr.message);
       return say("⚠", "Sign-in could not be completed", [
@@ -130,65 +146,62 @@ Deno.serve(async (req) => {
     }
 
     const body = new URLSearchParams({
-      grant_type: "authorization_code",
+      grant_type:    "authorization_code",
       code,
-      redirect_uri: REDIRECT_URI,
+      redirect_uri:  REDIRECT_URI,
       code_verifier: verifier as string,
     });
 
-    let tokenRes: Response;
-    try {
+    // Exchange the auth code for a token.
+    // The abort controller stays active until the response body is fully consumed,
+    // not just until the headers arrive. clearTimeout runs in finally.
+    let token: Record<string, unknown> = {};
+    {
       const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort(), 10_000);
-      tokenRes = await fetch(TOKEN, {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          authorization: "Basic " + btoa(`${clientId}:${clientSecret}`),
-        },
-        body,
-        signal: ctrl.signal,
-      });
-      clearTimeout(tId);
-    } catch (err) {
-      console.error("[connect-supabase] token fetch failed", err);
-      const { error: refErr } = await db.rpc("connect_finish", {
-        p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
-      });
-      if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
-      return say("⚠", "Sign-in could not be completed", [
-        "GuardOps could not reach Supabase to finish the sign-in. Please try again.",
-      ]);
-    }
-
-    if (!tokenRes.ok) {
-      const { error: refErr } = await db.rpc("connect_finish", {
-        p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
-      });
-      if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
-      return say("⚠", "Supabase didn't approve it", [
-        "Supabase turned the request down, so nothing was connected.",
-        "Nothing on your database was changed.",
-      ]);
-    }
-
-    let token: Record<string, unknown>;
-    try {
-      token = await tokenRes.json();
-    } catch (err) {
-      console.error("[connect-supabase] token JSON parse failed", err);
-      const { error: refErr } = await db.rpc("connect_finish", {
-        p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
-      });
-      if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
-      return say("⚠", "Sign-in could not be completed", [
-        "GuardOps received an unexpected response from Supabase. Please try again.",
-      ]);
+      const tId  = setTimeout(() => ctrl.abort(), 10_000);
+      try {
+        const res = await fetch(TOKEN, {
+          method:  "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            authorization:  "Basic " + btoa(`${clientId}:${clientSecret}`),
+          },
+          body,
+          signal: ctrl.signal,
+        });
+        if (!res.ok) {
+          await res.body?.cancel();
+          const { error: refErr } = await clean.rpc("connect_finish", {
+            p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
+          });
+          if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
+          return say("⚠", "Supabase didn't approve it", [
+            "Supabase turned the request down, so nothing was connected.",
+            "Nothing on your database was changed.",
+          ]);
+        }
+        const raw = await res.json();
+        // Guard against a JSON null or non-object response.
+        token = (raw !== null && typeof raw === "object" && !Array.isArray(raw))
+          ? (raw as Record<string, unknown>)
+          : {};
+      } catch (err) {
+        console.error("[connect-supabase] token fetch failed", err);
+        const { error: refErr } = await clean.rpc("connect_finish", {
+          p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
+        });
+        if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
+        return say("⚠", "Sign-in could not be completed", [
+          "GuardOps could not reach Supabase to finish the sign-in. Please try again.",
+        ]);
+      } finally {
+        clearTimeout(tId);
+      }
     }
 
     if (typeof token.access_token !== "string") {
       console.error("[connect-supabase] token.access_token missing or not a string");
-      const { error: refErr } = await db.rpc("connect_finish", {
+      const { error: refErr } = await clean.rpc("connect_finish", {
         p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
       });
       if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
@@ -197,29 +210,32 @@ Deno.serve(async (req) => {
       ]);
     }
 
-    const runsOut = typeof token.expires_in === "number"
-      ? new Date(Date.now() + (token.expires_in as number) * 1000).toISOString()
-      : null;
+    // Validate the computed expiry before formatting it. An extreme expires_in value
+    // would cause toISOString() to throw and leave the callback without an outcome.
+    let runsOut: string | null = null;
+    if (typeof token.expires_in === "number") {
+      const expMs = Date.now() + (token.expires_in as number) * 1000;
+      if (Number.isFinite(expMs) && expMs <= 8_640_000_000_000_000) {
+        runsOut = new Date(expMs).toISOString();
+      } else {
+        console.error("[connect-supabase] token.expires_in out of range, treating as no expiry");
+      }
+    }
 
-    // WHO this is. Supabase will NOT say: GET /v1/profile answers 401 "does not
-    // support oauth access yet" (probed live 7 Oct, board 1560). What it will say
-    // is which organisations the approval reaches, and an organisation id is
-    // stable — so an organisation we have seen before is a person we have seen
-    // before, and their approvals join the row they already have.
-    // Fetch orgs BEFORE sealing the token: if we cannot identify the person,
-    // we refuse rather than seal a token we will never associate with anyone.
-    // Retry once so a transient 5xx does not silently create a duplicate customer
-    // row (the root cause fixed in board 2838).
+    // WHO this is. Supabase /v1/profile answers 401 for OAuth tokens (board 1560).
+    // Organisations are stable: a known org means a known customer.
+    // Fetch before sealing: if we cannot identify the person, refuse before the vault.
+    // Sort org IDs alphabetically so the stableId is the same regardless of API order,
+    // preventing the same person from being filed differently across sign-ins.
     let orgs: Array<{ id: string; name: string | null }> = [];
     for (let attempt = 0; attempt < 2 && orgs.length === 0; attempt++) {
+      const ctrl = new AbortController();
+      const tId  = setTimeout(() => ctrl.abort(), 10_000);
       try {
-        const ctrl = new AbortController();
-        const tId = setTimeout(() => ctrl.abort(), 10_000);
         const got = await fetch(ORGS, {
           headers: { Authorization: `Bearer ${token.access_token}` },
-          signal: ctrl.signal,
+          signal:  ctrl.signal,
         });
-        clearTimeout(tId);
         if (got.ok) {
           const list = await got.json();
           if (Array.isArray(list)) {
@@ -234,15 +250,13 @@ Deno.serve(async (req) => {
         }
       } catch (err) {
         console.error("[connect-supabase] orgs fetch threw", err);
+      } finally {
+        clearTimeout(tId);
       }
     }
 
-    // We cannot identify this person without at least one org ID.  Using a
-    // generated token name as external_id (the old behaviour) creates a new
-    // customer row on every sign-in because the name contains Date.now().
-    // If both fetch attempts fail, refuse before touching the vault.
     if (orgs.length === 0) {
-      const { error: refErr } = await db.rpc("connect_finish", {
+      const { error: refErr } = await clean.rpc("connect_finish", {
         p_state: state, p_outcome: "REFUSED", p_secret_name: null, p_expires_at: null,
       });
       if (refErr) console.error("[connect-supabase] connect_finish REFUSED failed", refErr.message);
@@ -252,12 +266,18 @@ Deno.serve(async (req) => {
       ]);
     }
 
-    // Identity confirmed: seal the token.
+    // Sort org IDs to get a deterministic primary org regardless of API response order.
+    orgs.sort((a, b) => (a.id < b.id ? -1 : 1));
+    // Per-org identity: one customer row per Supabase organisation.
+    // The 'signin-' prefix keeps the S4 guard in signin_who from firing on this org-based ID.
+    const stableId = `signin-org:${orgs[0].id}`;
+
+    // Identity confirmed: seal the token in the CLEAN project's vault.
     const secretName = `SUPABASE_OAUTH_TOKEN_${Date.now()}`;
-    const { error: sealErr } = await db.rpc("secret_seal", {
-      p_name: secretName,
+    const { error: sealErr } = await clean.rpc("secret_seal", {
+      p_name:  secretName,
       p_value: JSON.stringify({ access_token: token.access_token, refresh_token: token.refresh_token }),
-      p_note: "approved by sign-in",
+      p_note:  "approved by sign-in",
     });
     if (sealErr) {
       return say("⚠", "Almost, but not quite", [
@@ -266,40 +286,40 @@ Deno.serve(async (req) => {
       ]);
     }
 
-    const { error: finErr } = await db.rpc("connect_finish", {
-      p_state: state, p_outcome: "APPROVED", p_secret_name: secretName, p_expires_at: runsOut,
+    const { error: finErr } = await clean.rpc("connect_finish", {
+      p_state:        state,
+      p_outcome:      "APPROVED",
+      p_secret_name:  secretName,
+      p_expires_at:   runsOut,
     });
     if (finErr) {
       console.error("[connect-supabase] connect_finish APPROVED failed", finErr.message);
+      // Finalisation failed: the approval was not recorded. Stop now so the person is
+      // not told they are connected when the record says otherwise.
+      return say("⚠", "Sign-in could not be recorded", [
+        "GuardOps approved your sign-in but could not record the finalisation.",
+        "Please try signing in again.",
+      ]);
     }
 
-    // Per-org identity: one customer row per Supabase organisation, not per user.
-    // All members of the same org reach the same house — GuardOps watches a
-    // database (an org resource), so the org is the natural unit. If per-user
-    // isolation is needed in the future, switch to a user-id based stableId.
-    // The 'signin-' prefix keeps the S4 guard in signin_who from firing
-    // on customers minted before this fix (their old external_id also starts
-    // with 'signin-', so the guard correctly skips both formats).
-    const stableId = `signin-org:${orgs[0].id}`;
-
-    const { error: whoErr } = await db.rpc("signin_who", {
+    const { error: whoErr } = await clean.rpc("signin_who", {
       p_secret_name: secretName,
       p_external_id: stableId,
-      p_email: null,
-      p_orgs: orgs,
+      p_email:       null,
+      p_orgs:        orgs,
     });
     if (whoErr) {
       console.error("[connect-supabase] signin_who failed", whoErr.message);
-      return say("✓", "You're connected", [
-        "GuardOps can now see the shape of your database.",
-        "It cannot read what is inside it.",
-        `We could not open your page just now. Go to ${SITE_BASE} and sign in again.`,
+      // Do not say "You're connected" — the approval has no customer link yet.
+      return say("⚠", "Sign-in could not be completed", [
+        "GuardOps approved the connection but could not record who you are. Please try again.",
+        "Nothing was connected.",
       ]);
     }
 
     const handoff = randomText(32);
-    const { error: handErr } = await db.rpc("site_handoff_make", {
-      p_code_hash: await hashOf(handoff),
+    const { error: handErr } = await clean.rpc("site_handoff_make", {
+      p_code_hash:   await hashOf(handoff),
       p_secret_name: secretName,
     });
     if (handErr) {

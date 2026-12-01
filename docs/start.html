@@ -114,16 +114,33 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
   var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
   var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var BACK = 'https://guardops.getflowops.app/start.html';
+  var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
   var sb = window.supabase.createClient(URL_, KEY_);
 
   function keep(v) { try { localStorage.setItem('guardops_plan', v); } catch (e) {} }
   function kept() { try { return localStorage.getItem('guardops_plan') || ''; } catch (e) { return ''; } }
 
-  var job = document.getElementById('job');
-  var start = document.getElementById('start');
+  function markStep2Done() {
+    var s2 = document.getElementById('step2');
+    if (!s2) return;
+    s2.classList.remove('waiting');
+    var pip = s2.parentElement && s2.parentElement.querySelector('.pip.open');
+    if (pip) pip.classList.remove('open');
+    var btn = document.getElementById('supabase');
+    if (btn) { btn.disabled = true; btn.textContent = 'Connected to Supabase'; }
+  }
+
+  var job      = document.getElementById('job');
+  var start    = document.getElementById('start');
+  var supaBtn  = document.getElementById('supabase');
+
   start.addEventListener('click', function () {
     keep(job.value);
     sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: BACK } });
+  });
+
+  supaBtn.addEventListener('click', function () {
+    window.location.href = SIGNIN_START;
   });
 
   sb.auth.getSession().then(function (r) {
@@ -131,7 +148,32 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
     if (!job.value) job.value = kept();
     start.textContent = 'Plan saved';
     start.disabled = true;
+    supaBtn.disabled = false;
+    supaBtn.classList.add('btn-now');
   });
+
+  // Redeem a handoff code delivered as ?hand=CODE after a successful Supabase sign-in.
+  var params = new URLSearchParams(window.location.search);
+  var hand   = params.get('hand');
+  if (hand) {
+    // Remove the code from the address bar immediately — one use, cannot be re-used or shared.
+    history.replaceState(null, '', window.location.pathname);
+    var enc = new TextEncoder();
+    crypto.subtle.digest('SHA-256', enc.encode(hand)).then(function (buf) {
+      var hex = Array.from(new Uint8Array(buf))
+        .map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      return sb.rpc('site_handoff_take', { p_code_hash: hex });
+    }).then(function (result) {
+      if (result.data && result.data.ok) {
+        markStep2Done();
+        try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch (e) {}
+      } else {
+        console.error('[guardops] handoff redemption failed', result.data && result.data.why);
+      }
+    }).catch(function (err) {
+      console.error('[guardops] handoff redemption error', err);
+    });
+  }
 })();
 </script>
 </body>
