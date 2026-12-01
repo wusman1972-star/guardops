@@ -163,6 +163,9 @@ if "!WORKCHANGED!"=="NOTHING" (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\lock_release.ps1" >nul 2>&1
     goto wait_stopped
 )
+echo ===== PRESS IT board !B! %DATE% %TIME% ===== >> "%L%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\press_it.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
+echo ===== PRESS VERDICT board !B! %DATE% %TIME% ===== >> "%L%"
 echo ===== CR REVIEW board !B! %DATE% %TIME% ===== >> "%L%"
 call "%~dp0cr_review.bat" "!B!"
 set "CR_EXIT=!ERRORLEVEL!"
