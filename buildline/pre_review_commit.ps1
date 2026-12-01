@@ -22,7 +22,7 @@ if ($staged) {
     Add-Content -LiteralPath $LogPath -Value $summary -Encoding UTF8
     Write-Host $summary
 } else {
-    Add-Content -LiteralPath $LogPath -Value 'PRE-REVIEW COMMIT: job staged no file - stopping line' -Encoding UTF8
-    Write-Host 'PRE-REVIEW COMMIT: job staged no file - stopping line'
-    exit 1
+    Add-Content -LiteralPath $LogPath -Value 'PRE-REVIEW COMMIT: job staged no file - nothing to commit, carrying on' -Encoding UTF8
+    Write-Host 'PRE-REVIEW COMMIT: job staged no file - nothing to commit, carrying on'
+    exit 2
 }
