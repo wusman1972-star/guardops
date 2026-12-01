@@ -169,6 +169,18 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
     }).catch(function (err) {
       console.error('[guardops] handoff redemption error', err);
     });
+  } else {
+    // Coming back from pick.html after a successful database registration.
+    // The pick page stores the database_id in localStorage so this step reads done
+    // without needing a hand code in the address bar.
+    try {
+      var reg = JSON.parse(localStorage.getItem('guardops_registered_db') || 'null');
+      if (reg && reg.database_id && (Date.now() - reg.at) < 300000) {
+        localStorage.removeItem('guardops_registered_db');
+        markStep2Done();
+        try { localStorage.setItem('guardops_signin', JSON.stringify({ ok: true, database_id: reg.database_id })); } catch (e) {}
+      }
+    } catch (e) {}
   }
 })();
 </script>

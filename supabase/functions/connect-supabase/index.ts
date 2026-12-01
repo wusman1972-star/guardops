@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
           projects = list
             .filter((p) => p && typeof p.organization_id === "string" && orgSet.has(p.organization_id))
             .map((p) => ({
-              ref:        p.id        as string,
+              ref:        p.ref       as string,
               name:       p.name      as string,
               region:     p.region    as string,
               created_at: p.created_at as string,
@@ -188,12 +188,13 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Mint a one-use pick token; store its hash in the CLEAN project.
+    // Mint a one-use pick token; store its hash and the offered refs in the CLEAN project.
     const pickCode = randomText(32);
     const pickHash = await hashOf(pickCode);
     const { error: pickErr } = await clean.rpc("pick_token_make", {
-      p_code_hash:           pickHash,
+      p_code_hash:            pickHash,
       p_connected_account_id: connected_account_id,
+      p_allowed_refs:         projects.map((p) => p.ref),
     });
     if (pickErr) {
       console.error("[connect-supabase] pick_token_make failed", pickErr.message);
@@ -220,47 +221,36 @@ Deno.serve(async (req) => {
       return json({ ok: false, why: "invalid ref" }, 400);
     }
 
-    // Atomically consume the pick token (refuses a second press).
-    const pickHash = await hashOf(pick);
-    const { data: pickData, error: pickErr } = await clean.rpc("pick_token_take", {
-      p_code_hash: pickHash,
-    });
-    if (pickErr) {
-      console.error("[connect-supabase] pick_token_take failed", pickErr.message);
-      return json({ ok: false, why: "pick could not be verified" });
-    }
-    if (!pickData?.ok) {
-      return json({ ok: false, why: (pickData as Record<string, unknown>)?.why ?? "pick expired or already used" });
-    }
-
-    const { connected_account_id, token_secret_name } =
-      pickData as Record<string, unknown>;
     const projectName =
       typeof name === "string" && (name as string).trim() ? (name as string).trim() : (ref as string);
 
-    // Register the database on the CLEAN project.
-    const { data: dbId, error: addErr } = await clean.rpc("watched_database_add", {
-      p_label:                projectName,
-      p_project_ref:          ref,
-      p_connect_mode:         "SIGNED",
-      p_is_test:              false,
-      p_secret_name:          token_secret_name,
-      p_connected_account_id: connected_account_id,
+    // Atomically consume the pick token and register the database in one transaction.
+    // Idempotent: a retry with the same pick+ref returns the original database_id.
+    // Also validates that ref was in the list offered by the /projects leg.
+    const pickHash = await hashOf(pick);
+    const { data: watchData, error: watchErr } = await clean.rpc("pick_token_take_and_add", {
+      p_code_hash:   pickHash,
+      p_project_ref: ref,
+      p_label:       projectName,
+      p_is_test:     false,
     });
-    if (addErr) {
-      console.error("[connect-supabase] watched_database_add failed", addErr.message);
-      return json({ ok: false, why: "could not register database" });
+    if (watchErr) {
+      console.error("[connect-supabase] pick_token_take_and_add failed", watchErr.message);
+      return json({ ok: false, why: "pick could not be verified" });
+    }
+    if (!(watchData as Record<string, unknown>)?.ok) {
+      return json({ ok: false, why: (watchData as Record<string, unknown>)?.why ?? "pick expired or already used" });
     }
 
-    // Take an initial shape snapshot (placeholder for SIGNED databases).
-    const { data: picId, error: shapeErr } = await clean.rpc("take_shape", {
+    const dbId = (watchData as Record<string, unknown>).database_id;
+
+    // Start a real snapshot request so the sweep can collect it.
+    const { data: picId, error: shapeErr } = await clean.rpc("shape_ask_signed", {
       p_database_id: dbId,
-      p_schema:      "public",
-      p_kind:        "WATCH",
     });
     if (shapeErr) {
-      console.error("[connect-supabase] take_shape failed", shapeErr.message);
-      return json({ ok: true, database_id: dbId, picture_id: null });
+      console.error("[connect-supabase] shape_ask_signed failed", shapeErr.message);
+      return json({ ok: false, why: "could not start database snapshot" });
     }
 
     return json({ ok: true, database_id: dbId, picture_id: picId });

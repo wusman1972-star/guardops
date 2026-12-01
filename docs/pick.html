@@ -145,6 +145,7 @@ a:hover{color:#EAF3FF}
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.ok) {
+          try { localStorage.setItem('guardops_registered_db', JSON.stringify({ database_id: data.database_id, at: Date.now() })); } catch (e) {}
           window.location.href = BACK;
         } else {
           watchBtn.disabled = false;
