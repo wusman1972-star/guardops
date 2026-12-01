@@ -4,6 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const AUTHORIZE = "https://api.supabase.com/v1/oauth/authorize";
 const TOKEN     = "https://api.supabase.com/v1/oauth/token";
 const ORGS      = "https://api.supabase.com/v1/organizations";
+const PROJECTS  = "https://api.supabase.com/v1/projects";
 
 // Where the customer website is served from. It cannot be supabase.co: proven in
 // a real browser on 7 Oct, a function reply arrives as text/plain whatever the
@@ -63,6 +64,11 @@ async function secret(name: string): Promise<string | null> {
   if (error) console.error("[connect-supabase] secret_read failed", name, error.message);
   return (data as string) ?? null;
 }
+async function secretClean(name: string): Promise<string | null> {
+  const { data, error } = await clean.rpc("secret_read", { p_name: name });
+  if (error) console.error("[connect-supabase] secret_read (clean) failed", name, error.message);
+  return (data as string) ?? null;
+}
 function cookieVal(req: Request, name: string): string | null {
   const raw = req.headers.get("cookie") ?? "";
   for (const part of raw.split(";")) {
@@ -80,9 +86,187 @@ function say(mark: string, title: string, lines: string[]) {
   return new Response(text, { status: 200, headers });
 }
 
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": SITE_BASE,
+    },
+  });
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   const leg = url.pathname.split("/").pop();
+
+  // ── CORS PREFLIGHT for browser-facing API legs ─────────────────────────────
+  if (req.method === "OPTIONS" && (leg === "projects" || leg === "watch")) {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin":  SITE_BASE,
+        "Access-Control-Allow-Methods": "POST",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age":       "600",
+      },
+    });
+  }
+
+  // ── PROJECTS ───────────────────────────────────────────────────────────────
+  // Takes the site_handoff code, reads the customer's Supabase projects, and
+  // returns them together with a one-use pick token.
+  if (leg === "projects") {
+    if (req.method !== "POST") return json({ ok: false, why: "POST only" }, 405);
+
+    let body: { hand?: unknown };
+    try { body = await req.json(); } catch { return json({ ok: false, why: "invalid body" }, 400); }
+
+    const hand = body.hand;
+    if (!hand || typeof hand !== "string" || hand.length < 16) {
+      return json({ ok: false, why: "missing hand" }, 400);
+    }
+
+    // Atomically consume the site_handoff and get connected-account info.
+    const handHash = await hashOf(hand);
+    const { data: handData, error: handErr } = await clean.rpc("pick_token_consume_handoff", {
+      p_code_hash: handHash,
+    });
+    if (handErr) {
+      console.error("[connect-supabase] pick_token_consume_handoff failed", handErr.message);
+      return json({ ok: false, why: "sign-in could not be verified" });
+    }
+    if (!handData?.ok) {
+      return json({ ok: false, why: (handData as Record<string, unknown>)?.why ?? "sign-in expired or already used" });
+    }
+
+    const { connected_account_id, token_secret_name, customer_id, account_id, org_ids } =
+      handData as Record<string, unknown>;
+
+    // Read the sealed OAuth token from the CLEAN vault.
+    const tokenJson = await secretClean(token_secret_name as string);
+    if (!tokenJson) return json({ ok: false, why: "sign-in token not found" });
+    let oauthToken: { access_token?: string };
+    try { oauthToken = JSON.parse(tokenJson); } catch { return json({ ok: false, why: "sign-in token is malformed" }); }
+    if (!oauthToken.access_token) return json({ ok: false, why: "sign-in token missing access" });
+
+    // Fetch the customer's Supabase projects; keep only those in their orgs.
+    const orgSet = new Set<string>(
+      Array.isArray(org_ids) ? (org_ids as string[]) : [],
+    );
+    type Project = { ref: string; name: string; region: string; created_at: string };
+    let projects: Project[] = [];
+    {
+      const ctrl = new AbortController();
+      const tId  = setTimeout(() => ctrl.abort(), 10_000);
+      try {
+        const got = await fetch(PROJECTS, {
+          headers: { Authorization: `Bearer ${oauthToken.access_token}` },
+          signal:  ctrl.signal,
+        });
+        if (!got.ok) {
+          console.error("[connect-supabase] projects fetch failed", got.status);
+          return json({ ok: false, why: "could not list projects" });
+        }
+        const list = await got.json();
+        if (Array.isArray(list)) {
+          projects = list
+            .filter((p) => p && typeof p.organization_id === "string" && orgSet.has(p.organization_id))
+            .map((p) => ({
+              ref:        p.id        as string,
+              name:       p.name      as string,
+              region:     p.region    as string,
+              created_at: p.created_at as string,
+            }));
+        }
+      } catch (err) {
+        console.error("[connect-supabase] projects fetch threw", err);
+        return json({ ok: false, why: "could not reach Supabase API" });
+      } finally {
+        clearTimeout(tId);
+      }
+    }
+
+    // Mint a one-use pick token; store its hash in the CLEAN project.
+    const pickCode = randomText(32);
+    const pickHash = await hashOf(pickCode);
+    const { error: pickErr } = await clean.rpc("pick_token_make", {
+      p_code_hash:           pickHash,
+      p_connected_account_id: connected_account_id,
+    });
+    if (pickErr) {
+      console.error("[connect-supabase] pick_token_make failed", pickErr.message);
+      return json({ ok: false, why: "could not create pick token" });
+    }
+
+    return json({ ok: true, customer_id, account_id, pick: pickCode, projects });
+  }
+
+  // ── WATCH ──────────────────────────────────────────────────────────────────
+  // Takes the pick token and the chosen project ref, registers the database,
+  // and starts an initial shape snapshot.
+  if (leg === "watch") {
+    if (req.method !== "POST") return json({ ok: false, why: "POST only" }, 405);
+
+    let body: { pick?: unknown; ref?: unknown; name?: unknown };
+    try { body = await req.json(); } catch { return json({ ok: false, why: "invalid body" }, 400); }
+
+    const { pick, ref, name } = body;
+    if (!pick || typeof pick !== "string" || pick.length < 16) {
+      return json({ ok: false, why: "missing pick" }, 400);
+    }
+    if (!ref || typeof ref !== "string" || !/^[a-z0-9]{20}$/.test(ref)) {
+      return json({ ok: false, why: "invalid ref" }, 400);
+    }
+
+    // Atomically consume the pick token (refuses a second press).
+    const pickHash = await hashOf(pick);
+    const { data: pickData, error: pickErr } = await clean.rpc("pick_token_take", {
+      p_code_hash: pickHash,
+    });
+    if (pickErr) {
+      console.error("[connect-supabase] pick_token_take failed", pickErr.message);
+      return json({ ok: false, why: "pick could not be verified" });
+    }
+    if (!pickData?.ok) {
+      return json({ ok: false, why: (pickData as Record<string, unknown>)?.why ?? "pick expired or already used" });
+    }
+
+    const { connected_account_id, token_secret_name } =
+      pickData as Record<string, unknown>;
+    const projectName =
+      typeof name === "string" && (name as string).trim() ? (name as string).trim() : (ref as string);
+
+    // Register the database on the CLEAN project.
+    const { data: dbId, error: addErr } = await clean.rpc("watched_database_add", {
+      p_label:                projectName,
+      p_project_ref:          ref,
+      p_connect_mode:         "SIGNED",
+      p_is_test:              false,
+      p_secret_name:          token_secret_name,
+      p_connected_account_id: connected_account_id,
+    });
+    if (addErr) {
+      console.error("[connect-supabase] watched_database_add failed", addErr.message);
+      return json({ ok: false, why: "could not register database" });
+    }
+
+    // Take an initial shape snapshot (placeholder for SIGNED databases).
+    const { data: picId, error: shapeErr } = await clean.rpc("take_shape", {
+      p_database_id: dbId,
+      p_schema:      "public",
+      p_kind:        "WATCH",
+    });
+    if (shapeErr) {
+      console.error("[connect-supabase] take_shape failed", shapeErr.message);
+      return json({ ok: true, database_id: dbId, picture_id: null });
+    }
+
+    return json({ ok: true, database_id: dbId, picture_id: picId });
+  }
+
+  // ── Credential check gates the OAuth legs ─────────────────────────────────
   const clientId     = await secret("SUPABASE_OAUTH_CLIENT_ID");
   const clientSecret = await secret("SUPABASE_OAUTH_CLIENT_SECRET");
 
@@ -363,6 +547,41 @@ Deno.serve(async (req) => {
       ]);
     }
 
+    // Count the customer's projects to decide where to land.
+    // More than one project → pick.html so the customer can choose.
+    // One or none → start.html as before.
+    // Best-effort: a failed count defaults to start.html.
+    const orgSet = new Set(orgs.map((o) => o.id));
+    let projectCount = 0;
+    {
+      const ctrl = new AbortController();
+      const tId  = setTimeout(() => ctrl.abort(), 8_000);
+      try {
+        const got = await fetch(PROJECTS, {
+          headers: { Authorization: `Bearer ${token.access_token}` },
+          signal:  ctrl.signal,
+        });
+        if (got.ok) {
+          const list = await got.json();
+          if (Array.isArray(list)) {
+            projectCount = list.filter(
+              (p) => p && typeof p.organization_id === "string" && orgSet.has(p.organization_id),
+            ).length;
+          }
+        } else {
+          console.error("[connect-supabase] project count fetch failed", got.status);
+        }
+      } catch (err) {
+        console.error("[connect-supabase] project count fetch threw", err);
+      } finally {
+        clearTimeout(tId);
+      }
+    }
+
+    const landingPage = projectCount > 1
+      ? `${SITE_BASE}/pick.html?hand=${handoff}`
+      : `${SITE_BASE}/start.html?hand=${handoff}`;
+
     // Handoff confirmed. Retire older sessions now — doing it here (not inside
     // signin_who) means a failed handoff leaves the customer's prior sessions live.
     const { error: retireErr } = await clean.rpc("signin_retire", { p_secret_name: secretName });
@@ -375,7 +594,7 @@ Deno.serve(async (req) => {
     return new Response(null, {
       status: 303,
       headers: new Headers({
-        Location: `${SITE_BASE}/start.html?hand=${handoff}`,
+        Location: landingPage,
         "Cache-Control": "no-store",
       }),
     });

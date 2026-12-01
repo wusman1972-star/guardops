@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GuardOps — Pick a database</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+<style>
+body{margin:0;background:#0A0A0C;color:#EAF3FF;font-family:'Jost',system-ui,sans-serif;font-weight:300;-webkit-font-smoothing:antialiased}
+a{color:#6E9BD6;text-decoration:none;transition:color .2s ease}
+a:hover{color:#EAF3FF}
+.seal svg path{stroke:rgba(143,166,192,.55);transition:stroke .3s ease}
+.seal:hover svg path{stroke:#EAF3FF}
+.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:#FF4D3D;border-radius:50%;transform:translate(-50%,-50%)}
+.label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
+.body{font-size:1.125rem;font-weight:300;line-height:1.75;color:rgba(234,243,255,.82)}
+.head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
+.rule{border-top:1px solid rgba(143,166,192,.14)}
+.small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
+.btn{font-family:inherit;font-size:1.0625rem;font-weight:400;min-height:52px;padding:0.9rem 1.5rem;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#6E9BD6;border:1px solid rgba(110,155,214,.45);transition:border-color .2s ease,color .2s ease}
+.btn-now{cursor:pointer}
+.btn-now:hover{border-color:#6E9BD6;color:#EAF3FF}
+.btn:disabled{cursor:not-allowed;opacity:.45}
+.radio-row{display:flex;align-items:flex-start;gap:1rem;border:1px solid rgba(143,166,192,.2);border-radius:2px;padding:1rem 1.25rem;cursor:pointer;transition:border-color .2s ease;width:100%;max-width:28rem;box-sizing:border-box}
+.radio-row:hover{border-color:rgba(110,155,214,.4)}
+.radio-row:has(input:checked){border-color:rgba(110,155,214,.65)}
+.radio-row input[type="radio"]{accent-color:#6E9BD6;margin-top:0.35rem;flex:0 0 auto}
+*:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div style="display:flex;flex-direction:column">
+
+  <div style="padding:4rem 3rem 0">
+    <div style="max-width:46rem;margin:0 auto;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;column-gap:2rem">
+      <a href="/" class="seal" style="display:flex;align-items:center;gap:1rem;color:#EAF3FF">
+        <svg width="62" height="62" viewBox="0 0 132 132" role="img" aria-label="GuardOps" style="flex:0 0 auto">
+          <path d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"></path>
+          <rect x="52" y="50" width="28" height="28" fill="#FF4D3D"></rect>
+        </svg>
+        <span style="font-size:2.5rem;font-weight:400;letter-spacing:-0.005em;line-height:1;white-space:nowrap">Guard<span style="position:relative;display:inline-block">O<span class="dot"></span></span>ps</span>
+      </a>
+      <span style="display:flex;align-items:center;gap:2rem;font-size:1.0625rem;font-weight:300;white-space:nowrap">
+        <a href="#pricing">Pricing</a>
+        <a href="/">Log in</a>
+      </span>
+    </div>
+  </div>
+
+  <div style="padding:3rem 3rem 2.5rem">
+    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:2rem">
+
+      <h1 style="margin:0;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Which database should GuardOps watch?</h1>
+
+      <div id="rows" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+
+      <div>
+        <button type="button" id="watch" class="btn" disabled>Start watching</button>
+      </div>
+
+      <div class="small">GuardOps reads only the shape of the database — the names of tables, columns and functions, and when they change. It never reads the rows inside any table.</div>
+
+      <div id="msg" class="small" style="display:none;color:rgba(234,243,255,.55)"></div>
+
+    </div>
+  </div>
+
+  <div class="rule" style="padding:3rem">
+    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:1rem">
+      <div style="display:flex;flex-wrap:wrap;gap:2rem;font-size:0.9375rem">
+        <a href="#privacy">Privacy policy</a>
+        <a href="#terms">Terms of service</a>
+        <a href="#contact">guardops@getflowops.app</a>
+      </div>
+      <div style="font-size:0.9375rem;color:rgba(143,166,192,.45)">&copy; 2026 GuardOps.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var CONNECT_FN = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase';
+  var BACK       = 'https://guardops.getflowops.app/start.html';
+
+  var rowsEl  = document.getElementById('rows');
+  var watchBtn = document.getElementById('watch');
+  var msgEl   = document.getElementById('msg');
+
+  var state = { pick: null, selectedRef: null, selectedName: null };
+
+  function showMsg(text) {
+    msgEl.textContent = text;
+    msgEl.style.display = '';
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderRows(projects) {
+    rowsEl.innerHTML = '';
+    projects.forEach(function (proj, i) {
+      var id  = 'proj-' + i;
+      var d   = new Date(proj.created_at);
+      var fmt = isNaN(d) ? proj.created_at : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+      var label = document.createElement('label');
+      label.className = 'radio-row';
+      label.setAttribute('for', id);
+      label.innerHTML =
+        '<input type="radio" id="' + id + '" name="project" value="' + escHtml(proj.ref) + '">' +
+        '<span style="display:flex;flex-direction:column;gap:0.3rem">' +
+          '<span class="head">' + escHtml(proj.name) + '</span>' +
+          '<span class="small">' + escHtml(proj.region) + ' · created ' + escHtml(fmt) + '</span>' +
+        '</span>';
+
+      label.querySelector('input').addEventListener('change', function () {
+        state.selectedRef  = proj.ref;
+        state.selectedName = proj.name;
+        watchBtn.classList.add('btn-now');
+        watchBtn.disabled = false;
+      });
+
+      rowsEl.appendChild(label);
+    });
+  }
+
+  watchBtn.addEventListener('click', function () {
+    if (!state.pick || !state.selectedRef) return;
+    watchBtn.disabled = true;
+    watchBtn.textContent = 'Starting…';
+
+    fetch(CONNECT_FN + '/watch', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ pick: state.pick, ref: state.selectedRef, name: state.selectedName }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.ok) {
+          window.location.href = BACK;
+        } else {
+          watchBtn.disabled = false;
+          watchBtn.textContent = 'Start watching';
+          showMsg(data.why || 'Something went wrong. Please try again.');
+        }
+      })
+      .catch(function () {
+        watchBtn.disabled = false;
+        watchBtn.textContent = 'Start watching';
+        showMsg('Could not reach GuardOps. Please try again.');
+      });
+  });
+
+  // ── Redeem ?hand= on load ───────────────────────────────────────────────────
+  var params = new URLSearchParams(window.location.search);
+  var hand   = params.get('hand');
+  if (hand) {
+    history.replaceState(null, '', window.location.pathname);
+
+    fetch(CONNECT_FN + '/projects', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ hand: hand }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok) {
+          showMsg(data.why || 'Your sign-in has expired. Please start again from the home page.');
+          return;
+        }
+        state.pick = data.pick;
+        renderRows(data.projects);
+      })
+      .catch(function () {
+        showMsg('Could not reach GuardOps. Please try again.');
+      });
+  } else {
+    showMsg('No sign-in found. Please start again from the home page.');
+  }
+})();
+</script>
+</body>
+</html>
