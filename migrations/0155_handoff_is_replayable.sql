@@ -9,8 +9,10 @@
 --    PostgreSQL ambiguous-call error when the two-arg public wrapper resolves.
 -- 4. pick_token_take_and_add: move expiry check before the replay branch so an
 --    expired token cannot return ok:true.
--- 5. shape_ask_signed: return the existing PENDING picture_id rather than
---    inserting a second snapshot row on retry.
+-- 5. shape_ask_signed: return jsonb {picture_id, dispatched}; pass account_id
+--    explicitly in INSERT (DEFAULT is unavailable under service-role); extend
+--    REUSE to catch FAILED rows so a retry does not write a second picture row.
+-- 6. public.shape_ask_signed wrapper: updated to RETURNS jsonb to match.
 
 -- ============================================================
 -- 1. pick_token_peek_handoff
@@ -295,40 +297,59 @@ END;
 $function$;
 
 -- ============================================================
--- 5. shape_ask_signed: return existing PENDING picture rather than inserting
--- a second snapshot row on retry, preventing multiple pending snapshots for
--- the same database.
+-- 5. shape_ask_signed: return existing PENDING or FAILED picture rather than
+-- inserting a second snapshot row on retry; pass account_id explicitly so the
+-- INSERT works under service-role (DEFAULT calls current_account() which has
+-- no account context in that flow); return jsonb {picture_id, dispatched} so
+-- the caller can distinguish a real dispatch from a nobody-signed-in failure.
 -- ============================================================
 CREATE OR REPLACE FUNCTION guardops.shape_ask_signed(p_database_id bigint, p_kind text DEFAULT 'WATCH'::text)
-RETURNS bigint
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'guardops', 'public', 'pg_temp'
 AS $function$
 DECLARE
-  v_req     bigint;
-  v_picture bigint;
-  v_signin  bigint;
-  v_kind    text;
+  v_req         bigint;
+  v_picture     bigint;
+  v_signin      bigint;
+  v_kind        text;
+  v_account_id  bigint;
+  v_state       text;
 BEGIN
   v_kind := upper(COALESCE(nullif(btrim(p_kind), ''), 'WATCH'));
 
-  -- Reuse any existing pending snapshot rather than starting a second one.
-  SELECT id INTO v_picture
+  -- account_id must be passed explicitly: the DEFAULT calls current_account()
+  -- which is unavailable in a service-role context.
+  SELECT account_id INTO v_account_id
+    FROM guardops.watched_database
+   WHERE id = p_database_id;
+
+  -- Reuse any existing snapshot row (PENDING = already dispatched;
+  -- FAILED = nobody was signed in last time, worth retrying in-place).
+  SELECT id, state INTO v_picture, v_state
     FROM guardops.shape_picture
    WHERE database_id = p_database_id
      AND source      = 'SIGNED'
-     AND state       = 'PENDING'
+     AND state       IN ('PENDING', 'FAILED')
      AND kind        = v_kind
+   ORDER BY id DESC
    LIMIT 1;
 
-  IF v_picture IS NOT NULL THEN
-    RETURN v_picture;
+  IF v_picture IS NOT NULL AND v_state = 'PENDING' THEN
+    RETURN jsonb_build_object('picture_id', v_picture, 'dispatched', true);
   END IF;
 
-  INSERT INTO guardops.shape_picture(database_id, source, state, kind)
-       VALUES (p_database_id, 'SIGNED', 'PENDING', v_kind)
-    RETURNING id INTO v_picture;
+  -- Either no row yet, or an existing FAILED row to retry in-place.
+  IF v_picture IS NULL THEN
+    INSERT INTO guardops.shape_picture(account_id, database_id, source, state, kind)
+         VALUES (v_account_id, p_database_id, 'SIGNED', 'PENDING', v_kind)
+      RETURNING id INTO v_picture;
+  ELSE
+    UPDATE guardops.shape_picture
+       SET state = 'PENDING', failed_why = NULL
+     WHERE id = v_picture;
+  END IF;
 
   v_signin := guardops.live_signin(p_database_id);
   IF v_signin IS NULL THEN
@@ -336,7 +357,7 @@ BEGIN
        SET state      = 'FAILED',
            failed_why = 'nobody is signed in for this database right now, so GuardOps could not look. Signing in again puts it back exactly as it was.'
      WHERE id = v_picture;
-    RETURN v_picture;
+    RETURN jsonb_build_object('picture_id', v_picture, 'dispatched', false);
   END IF;
 
   v_req := guardops.signed_call(p_database_id, 'look', $q$
@@ -389,6 +410,27 @@ BEGIN
      SET request_id = v_req, dispatched_signin_id = v_signin
    WHERE id = v_picture;
 
-  RETURN v_picture;
+  RETURN jsonb_build_object('picture_id', v_picture, 'dispatched', true);
 END;
 $function$;
+
+-- ============================================================
+-- 6. public.shape_ask_signed wrapper: match the new jsonb return type.
+-- The wrapper in 0153 declared RETURNS bigint; now that the core function
+-- returns jsonb the wrapper must be replaced or PostgreSQL will reject the
+-- implicit cast from jsonb to bigint at call time.
+-- ============================================================
+DROP FUNCTION IF EXISTS public.shape_ask_signed(bigint, text);
+
+CREATE OR REPLACE FUNCTION public.shape_ask_signed(
+    p_database_id bigint,
+    p_kind        text DEFAULT 'WATCH'
+)
+RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER SET search_path TO ''
+AS $$ SELECT guardops.shape_ask_signed(p_database_id, p_kind); $$;
+
+REVOKE EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION public.shape_ask_signed(bigint, text) TO service_role;

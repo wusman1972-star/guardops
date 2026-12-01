@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
     const dbId = (watchData as Record<string, unknown>).database_id;
 
     // Start a real snapshot request so the sweep can collect it.
-    const { data: picId, error: shapeErr } = await clean.rpc("shape_ask_signed", {
+    const { data: picData, error: shapeErr } = await clean.rpc("shape_ask_signed", {
       p_database_id: dbId,
     });
     if (shapeErr) {
@@ -291,7 +291,17 @@ Deno.serve(async (req) => {
       return json({ ok: false, why: "could not start database snapshot" });
     }
 
-    return json({ ok: true, database_id: dbId, picture_id: picId });
+    const snap = picData as { picture_id: number; dispatched: boolean } | null;
+    if (!snap?.dispatched) {
+      return json({
+        ok: false,
+        database_id: dbId,
+        picture_id: snap?.picture_id ?? null,
+        why: "GuardOps could not look yet. Signing in again puts it right.",
+      });
+    }
+
+    return json({ ok: true, database_id: dbId, picture_id: snap.picture_id });
   }
 
   // ── Credential check gates the OAuth legs ─────────────────────────────────
