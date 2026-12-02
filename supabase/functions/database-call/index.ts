@@ -8,9 +8,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // net.http_request_queue and net._http_response - supabase_admin grants that to
 // PUBLIC and postgres cannot revoke it - so the key that opens a customer's
 // database was readable by roles that are meant to see almost nothing.
-// Now the floor sends only the NAME of the sealed key. This function fetches
-// the key itself and makes the call, so the key never enters the database's
-// mail queue at all. See migrations/0138.
+// Now the floor sends only a single-use ticket. This function redeems the ticket
+// (which atomically marks it TAKEN), reads the sealed key, and makes the call,
+// so no secret ever enters the database's mail queue. See migrations/0159.
 //
 // TWO KINDS OF CALL, and the difference is the whole product promise:
 //   look  -> /database/query/read-only, which runs as supabase_read_only_user.
@@ -36,30 +36,28 @@ function say(status: number, body: Record<string, unknown>) {
   });
 }
 
-function sameKey(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return say(405, { ok: false, why: "post only" });
 
-  const expected = await secret("GUARDOPS_REFRESH_KEY");
-  const given = req.headers.get("x-guardops-refresh-key") ?? "";
-  if (!expected || !sameKey(expected, given)) return say(401, { ok: false, why: "no" });
-
-  let secretName = "", projectRef = "", kind = "", sql = "";
+  let ticket = "";
   try {
     const body = await req.json();
-    secretName = String(body?.secret_name ?? "");
-    projectRef = String(body?.project_ref ?? "");
-    kind = String(body?.kind ?? "");
-    sql = String(body?.sql ?? "");
+    ticket = String(body?.ticket ?? "");
   } catch {
     return say(400, { ok: false, why: "body must be json" });
   }
+
+  if (!/^[0-9a-f]{64}$/.test(ticket)) {
+    return say(400, { ok: false, why: "that is not a ticket" });
+  }
+
+  const { data: row } = await db.rpc("gops_ticket_take", { p_token: ticket });
+  if (!row) return say(404, { ok: false, why: "that ticket is spent or unknown" });
+
+  const secretName = String(row?.secret_name ?? "");
+  const projectRef = String(row?.project_ref ?? "");
+  const kind = String(row?.kind ?? "");
+  const ask = String(row?.ask ?? "");
 
   if (!/^SUPABASE_OAUTH_TOKEN_[0-9]+(_[A-Za-z0-9_-]{1,32})?$/.test(secretName)) {
     return say(400, { ok: false, why: "that is not a sign-in secret name" });
@@ -72,7 +70,7 @@ Deno.serve(async (req) => {
   if (kind !== "look" && kind !== "place") {
     return say(400, { ok: false, why: "kind must be look or place" });
   }
-  if (!sql.trim()) {
+  if (!ask.trim()) {
     return say(400, { ok: false, why: "nothing to run" });
   }
 
@@ -99,7 +97,7 @@ Deno.serve(async (req) => {
         authorization: `Bearer ${accessToken}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ query: sql }),
+      body: JSON.stringify({ query: ask }),
     });
   } catch (e) {
     return say(200, { ok: false, why: `could not reach supabase: ${String(e).slice(0, 200)}` });
