@@ -29,7 +29,10 @@ BEGIN
   ) THEN
     ALTER TABLE guardops.founder_report
       ADD CONSTRAINT founder_report_kind_check
-      CHECK (kind IN ('CLOSE', 'DAILY', 'JOB'));
+      CHECK (kind IN ('CLOSE', 'DAILY', 'JOB')) NOT VALID;
+
+    ALTER TABLE guardops.founder_report
+      VALIDATE CONSTRAINT founder_report_kind_check;
   END IF;
 END $$;
 
@@ -59,7 +62,10 @@ BEGIN
           AND strpos(needs_him, chr(10)) = 0
           AND strpos(needs_him, chr(13)) = 0
         )
-      );
+      ) NOT VALID;
+
+    ALTER TABLE guardops.founder_report
+      VALIDATE CONSTRAINT founder_report_boxes_shape;
   END IF;
 END $$;
 
@@ -91,3 +97,8 @@ BEGIN
   RETURN v_id;
 END;
 $$;
+
+REVOKE EXECUTE ON FUNCTION guardops.job_report_boxes(bigint, text, text, text, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION guardops.job_report_boxes(bigint, text, text, text, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION guardops.job_report_boxes(bigint, text, text, text, text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION guardops.job_report_boxes(bigint, text, text, text, text) TO service_role;
