@@ -155,7 +155,11 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
 
   function showRefused(data){
     var msg=(data&&data.message)?data.message:'Access refused — the pass may have expired.';
-    document.getElementById('root').innerHTML='<p class="summary">'+esc(msg)+'</p>';
+    localStorage.removeItem('guardops_signin');
+    var connectUrl='https://guardops.getflowops.app/start.html?customer='+encodeURIComponent(customer)+'&job='+encodeURIComponent(job);
+    document.getElementById('root').innerHTML=
+      '<p class="summary">'+esc(msg)+'</p>'
+      +'<p class="summary"><a href="'+esc(connectUrl)+'" style="color:#6E9BD6;text-decoration:none">Sign in again to reload this report.</a></p>';
   }
 
   function onNetError(){
