@@ -287,6 +287,8 @@ $$;
 GRANT USAGE  ON SCHEMA guardops TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION guardops.page_for_customer(bigint, bigint, text) TO anon, authenticated, service_role;
 
+NOTIFY pgrst, 'reload schema';
+
 -- ── 6. Proof ─────────────────────────────────────────────────────────────────
 -- current_account() reads guardops.house (not a seat table). All fixture rows
 -- carry account_id explicitly. The house is set by mint_house / act_as_house
