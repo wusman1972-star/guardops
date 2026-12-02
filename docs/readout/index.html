@@ -141,28 +141,43 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
 
   if(!pass&&!accessToken){notConnected();return;}
 
-  var hdrs={'apikey':APIKEY,'Content-Type':'application/json'};
-  if(accessToken)hdrs['Authorization']='Bearer '+accessToken;
+  function callRpc(usePass,useToken){
+    var hdrs={'apikey':APIKEY,'Content-Type':'application/json'};
+    if(useToken)hdrs['Authorization']='Bearer '+useToken;
+    return fetch(BASE+'/rest/v1/rpc/page_for_customer',{
+      method:'POST',
+      headers:hdrs,
+      body:JSON.stringify({p_customer:customer,p_job_id:job,p_pass:usePass})
+    }).then(function(res){
+      return res.json().then(function(d){return{ok:res.ok,status:res.status,data:d};});
+    });
+  }
 
-  fetch(BASE+'/rest/v1/rpc/page_for_customer',{
-    method:'POST',
-    headers:hdrs,
-    body:JSON.stringify({p_customer:customer,p_job_id:job,p_pass:pass})
-  })
-  .then(function(res){
-    return res.json().then(function(d){return{ok:res.ok,status:res.status,data:d};});
-  })
-  .then(function(r){
-    if(!r.ok){
-      var msg=(r.data&&r.data.message)?r.data.message:'Access refused — the pass may have expired.';
-      document.getElementById('root').innerHTML='<p class="summary">'+esc(msg)+'</p>';
-      return;
-    }
-    render(r.data);
-  })
-  .catch(function(){
+  function showRefused(data){
+    var msg=(data&&data.message)?data.message:'Access refused — the pass may have expired.';
+    document.getElementById('root').innerHTML='<p class="summary">'+esc(msg)+'</p>';
+  }
+
+  function onNetError(){
     document.getElementById('root').innerHTML='<p class="summary">Could not load the report. Please try again.</p>';
-  });
+  }
+
+  if(pass){
+    callRpc(pass,null).then(function(r){
+      if(r.ok){render(r.data);return;}
+      if(accessToken){
+        callRpc(null,accessToken).then(function(r2){
+          if(r2.ok){render(r2.data);}else{showRefused(r2.data);}
+        }).catch(onNetError);
+      }else{
+        showRefused(r.data);
+      }
+    }).catch(onNetError);
+  }else{
+    callRpc(null,accessToken).then(function(r){
+      if(r.ok){render(r.data);}else{showRefused(r.data);}
+    }).catch(onNetError);
+  }
 }());
 </script>
 </body>
