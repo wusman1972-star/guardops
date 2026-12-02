@@ -139,6 +139,7 @@ if exist "!HOLDFILE!" (
     set "HOLDMERGE=-BranchOnly"
     echo ===== HOLD FILE ACTIVE board !B! %DATE% %TIME% - prior hold persists until full-branch review is clean ===== >> "%L%"
 )
+if exist "%GOPS_REPO%\tools\proof_only_job.flag" del /q "%GOPS_REPO%\tools\proof_only_job.flag" 2>nul
 echo ===== PRE-REVIEW COMMIT board !B! %DATE% %TIME% ===== >> "%L%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%GOPS_REPO%\buildline\pre_review_commit.ps1" -BoardId "!B!" -LogPath "%L%" -RepoPath "%GOPS_REPO%"
 if errorlevel 1 (
@@ -151,10 +152,18 @@ if errorlevel 1 (
     goto wait_stopped
 )
 REM --- Empty-job stop: a commit that changed no source file never reaches the review ---
+REM --- Exception: proof_only boards deliberately change nothing; pre_review_commit.ps1
+REM --- writes proof_only_job.flag when it confirms the board is proof_only. ---
+set "SKIP_WORKCHANGED="
+if exist "%GOPS_REPO%\tools\proof_only_job.flag" (
+    del /q "%GOPS_REPO%\tools\proof_only_job.flag" 2>nul
+    set "SKIP_WORKCHANGED=1"
+    echo ===== PROOF-ONLY BOARD board !B! %DATE% %TIME% - no source change required, skipping empty-job stop ===== >> "%L%"
+)
 set "WORKCHANGED=NOTHING"
 for /f "delims=" %%W in ('git -C "%GOPS_REPO%" diff --name-only HEAD~1 HEAD ^| findstr /v /b "tools/"') do set "WORKCHANGED=CHANGED"
 echo ===== WORKER CHANGE CHECK board !B! %DATE% %TIME% - !WORKCHANGED! ===== >> "%L%"
-if "!WORKCHANGED!"=="NOTHING" (
+if "!WORKCHANGED!"=="NOTHING" if not defined SKIP_WORKCHANGED (
     echo ===== WORKER CHANGED NOTHING board !B! %DATE% %TIME% - no file outside tools/ changed in this commit - LINE STOPPED ===== >> "%L%"
     set "REFUSAL_TITLE=Worker changed nothing board !B! - line stopped"
     set "REFUSAL_DETAIL=The commit for board !B! changed no file outside tools/. The worker reported success without writing any source file. No review, no push, no next job."

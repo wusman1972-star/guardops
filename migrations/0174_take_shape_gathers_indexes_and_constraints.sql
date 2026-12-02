@@ -18,6 +18,7 @@ DECLARE
     v_account_id       bigint;
     v_sealed_host      text;
     v_sealed_host_bare text;
+    v_conn_pinned      text;
 BEGIN
     SELECT secret_name, is_test, connect_mode, account_id
       INTO v_secret, v_is_test, v_connect_mode, v_account_id
@@ -198,6 +199,16 @@ BEGIN
     END;
     SET LOCAL statement_timeout = '45000';
 
+    -- Pin search_path on the remote session so pg_get_constraintdef emits
+    -- fully-qualified names regardless of the remote server's default.
+    v_conn_pinned := CASE
+        WHEN v_conn ~* '^\s*postgres(ql)?://'
+        THEN v_conn
+             || CASE WHEN v_conn LIKE '%?%' THEN '&' ELSE '?' END
+             || 'options=-c%20search_path%3D'
+        ELSE v_conn || ' options=-c search_path='
+    END;
+
     INSERT INTO guardops.shape_picture (database_id, kind, watched_schema)
          VALUES (p_database_id,
                  upper(coalesce(nullif(btrim(p_kind), ''), 'WATCH')),
@@ -211,7 +222,7 @@ BEGIN
            r.schema_name, r.object_name, r.object_kind,
            r.column_shape, r.row_estimate, r.bytes
     FROM extensions.dblink(
-        v_conn,
+        v_conn_pinned,
         format($q$
             SELECT n.nspname::text,
                    c.relname::text,
