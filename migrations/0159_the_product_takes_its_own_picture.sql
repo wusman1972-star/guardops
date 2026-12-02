@@ -29,6 +29,8 @@ end
 $fn$;
 
 revoke all on function public.gops_secret_read(text) from public;
+revoke all on function public.gops_secret_read(text) from anon;
+revoke all on function public.gops_secret_read(text) from authenticated;
 grant execute on function public.gops_secret_read(text) to service_role;
 
 create table if not exists guardops.call_ticket (
