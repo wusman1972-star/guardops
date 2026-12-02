@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuardOps — What the AI did</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0A0A0C;color:#EAF3FF;font-family:'Jost',system-ui,sans-serif;font-weight:300;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:46rem;margin:0 auto;padding:3rem clamp(1rem,5vw,2rem) 5rem}
+.summary{font-size:1.125rem;font-weight:300;margin:0 0 2.5rem;color:rgba(234,243,255,.82)}
+.section{border-top:1px solid rgba(143,166,192,.14);padding:2rem 0}
+h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppercase;color:rgba(143,166,192,.6);margin:0 0 1.25rem}
+.item{font-size:1rem;font-weight:300;color:#EAF3FF;margin:0 0 0.75rem}
+.proof{display:block;font-size:0.8125rem;font-weight:400;color:rgba(143,166,192,.6);margin-top:0.2rem}
+.none{font-size:1rem;font-weight:300;color:rgba(143,166,192,.45);margin:0}
+.btn{font-family:'Jost',system-ui,sans-serif;font-size:1rem;font-weight:400;min-height:52px;padding:0.9rem 1.5rem;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#6E9BD6;border:1px solid rgba(110,155,214,.45);cursor:pointer;margin-top:1.25rem;transition:border-color .2s,color .2s}
+.btn:hover{border-color:#6E9BD6;color:#EAF3FF}
+.btn:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
+.field{font-family:'Jost',system-ui,sans-serif;font-size:1.0625rem;font-weight:300;width:100%;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF;display:block;margin:0 0 1rem}
+.field::placeholder{color:rgba(143,166,192,.5)}
+.err{font-size:0.8125rem;color:#FF4D3D;margin:0.5rem 0 0}
+*:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="root"></div>
+</div>
+<script>
+(function(){
+  var APIKEY='sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
+  var BASE='https://mfysxqhediepzohzhufp.supabase.co';
+  var SKEY='sb-mfysxqhediepzohzhufp-auth-token';
+
+  function qp(n){return new URLSearchParams(location.search).get(n);}
+  function session(){
+    try{var r=localStorage.getItem(SKEY);if(!r)return null;var s=JSON.parse(r);return(s&&s.access_token)||null;}catch(e){return null;}
+  }
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function splitLines(s){return(s||'').split('\n').map(function(t){return t.trim();}).filter(Boolean);}
+
+  function showSignIn(){
+    document.getElementById('root').innerHTML=
+      '<p class="summary">Sign in to see this report.</p>'
+      +'<form id="sform" style="max-width:28rem">'
+      +'<input id="semail" type="email" class="field" placeholder="Email" autocomplete="username" required>'
+      +'<input id="spass" type="password" class="field" placeholder="Password" autocomplete="current-password" required>'
+      +'<div><button type="submit" class="btn">Sign in</button></div>'
+      +'<p id="serr" class="err"></p>'
+      +'</form>';
+    document.getElementById('sform').addEventListener('submit',function(e){
+      e.preventDefault();
+      var email=document.getElementById('semail').value;
+      var pass=document.getElementById('spass').value;
+      document.getElementById('serr').textContent='';
+      fetch(BASE+'/auth/v1/token?grant_type=password',{
+        method:'POST',
+        headers:{'apikey':APIKEY,'Content-Type':'application/json'},
+        body:JSON.stringify({email:email,password:pass})
+      }).then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,data:d};});})
+      .then(function(res){
+        if(res.ok){
+          var d=res.data;
+          if(!d.expires_at)d.expires_at=Math.floor(Date.now()/1000)+(d.expires_in||3600);
+          localStorage.setItem(SKEY,JSON.stringify(d));
+          location.reload();
+        }else{
+          var msg=(res.status>=500)?'Sign-in service unavailable. Try again later.'
+            :((res.data&&(res.data.error_description||res.data.msg))||'Wrong email or password.');
+          document.getElementById('serr').textContent=msg;
+        }
+      }).catch(function(){document.getElementById('serr').textContent='Cannot reach sign-in service. Check your connection.';});
+    });
+  }
+
+  function makeCopyBtn(label,getText){
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='btn';
+    btn.textContent=label;
+    btn.addEventListener('click',function(){
+      var text=getText();
+      if(navigator.clipboard){
+        navigator.clipboard.writeText(text).then(
+          function(){btn.textContent='Copied.';},
+          function(){btn.textContent='Could not copy — select the text above.';});
+      }else{btn.textContent='Could not copy — select the text above.';}
+    });
+    return btn;
+  }
+
+  function itemsHtml(body,withProof){
+    var ll=splitLines(body);
+    if(!ll.length)return'<p class="none">None.</p>';
+    return ll.map(function(t){
+      return'<p class="item">'+esc(t)
+        +(withProof?'<span class="proof">Not in the database when the job opened. There when it closed.</span>':'')
+        +'</p>';
+    }).join('');
+  }
+
+  function render(map){
+    var l1=map[1]||{body:''};
+    var l2=map[2]||{body:''};
+    var l3=map[3]||{body:''};
+    var l4=map[4]||{body:''};
+    var l5=map[5]||{body:''};
+    var l6=map[6]||{body:''};
+    var l7=map[7]||{body:''};
+
+    var m=(l1.body||'').match(/^Job:\s*(.*?)\.\s*Database:/);
+    var summary=m?m[1]:(l1.body||'What the AI did on this job.');
+
+    var html='<p class="summary">'+esc(summary)+'</p>';
+    html+='<div class="section"><h2>Your order</h2>'+itemsHtml(l2.body,false)+'</div>';
+    html+='<div class="section"><h2>What was built</h2>'+itemsHtml(l4.body,true)+'</div>';
+    html+='<div id="sec-notbuilt" class="section"><h2>What was not built</h2>'+itemsHtml(l5.body,false)+'</div>';
+    html+='<div id="sec-unordered" class="section"><h2>Never ordered but built</h2>'+itemsHtml(l6.body,false)+'</div>';
+    html+='<div class="section"><h2>Deleted</h2>'+itemsHtml(l7.body,false)+'</div>';
+    html+='<div class="section"><h2>Started but not finished</h2>'+itemsHtml(l3.body,false)+'</div>';
+
+    document.getElementById('root').innerHTML=html;
+
+    var nb=splitLines(l5.body);
+    var uo=splitLines(l6.body);
+
+    var secNb=document.getElementById('sec-notbuilt');
+    if(secNb){
+      secNb.appendChild(makeCopyBtn(
+        'Copy message about what was not built — paste to your AI',
+        function(){
+          if(!nb.length)return'Nothing was left unbuilt.';
+          return'These items were ordered but not built. Please build them:\n'+nb.map(function(t){return'- '+t;}).join('\n');
+        }
+      ));
+    }
+
+    var secUo=document.getElementById('sec-unordered');
+    if(secUo){
+      secUo.appendChild(makeCopyBtn(
+        'Copy message about items that turned up without being ordered — paste to your AI',
+        function(){
+          if(!uo.length)return'Nothing appeared in the database that was not in the order.';
+          return'These items appeared in the database but were not in the original order. Please review whether they should stay or be removed:\n'+uo.map(function(t){return'- '+t;}).join('\n');
+        }
+      ));
+    }
+  }
+
+  var customer=qp('customer');
+  var job=qp('job');
+  var tok=session();
+
+  if(!tok){showSignIn();return;}
+  if(!customer||!job){
+    document.getElementById('root').innerHTML='<p class="summary">No customer or job in the URL.</p>';
+    return;
+  }
+
+  fetch(BASE+'/rest/v1/rpc/page_for_customer',{
+    method:'POST',
+    headers:{'apikey':APIKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},
+    body:JSON.stringify({p_customer:Number(customer),p_job_id:Number(job)})
+  }).then(function(r){
+    if(!r.ok)return r.text().then(function(){showSignIn();});
+    return r.json().then(function(ll){
+      var map={};
+      ll.forEach(function(l){map[l.line_no]=l;});
+      render(map);
+    });
+  }).catch(function(){showSignIn();});
+}());
+</script>
+</body>
+</html>
