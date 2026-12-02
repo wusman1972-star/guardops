@@ -102,30 +102,36 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
     }).join('');
   }
 
-  function render(map){
-    var l1=map[1]||{body:''};
-    var l2=map[2]||{body:''};
-    var l3=map[3]||{body:''};
-    var l4=map[4]||{body:''};
-    var l5=map[5]||{body:''};
-    var l6=map[6]||{body:''};
-    var l7=map[7]||{body:''};
+  function render(rows){
+    var hmap={};
+    var sum={body:''};
+    rows.forEach(function(r){
+      if(r.line_no===0){sum=r;}
+      hmap[r.heading]=r;
+    });
 
-    var m=(l1.body||'').match(/^Job:\s*(.*?)\.\s*Database:/);
-    var summary=m?m[1]:(l1.body||'What the AI did on this job.');
+    var m=(sum.body||'').match(/^Job:\s*(.*?)\.\s*Database:/);
+    var summary=m?m[1]:(sum.body||'What the AI did on this job.');
+
+    var ord  = hmap['Your order']              ||{body:''};
+    var blt  = hmap['What was built']          ||{body:''};
+    var nblt = hmap['What was not built']      ||{body:''};
+    var uord = hmap['Never ordered but built'] ||{body:''};
+    var del_ = hmap['Deleted']                 ||{body:''};
+    var held = hmap['Started but not finished']||{body:''};
 
     var html='<p class="summary">'+esc(summary)+'</p>';
-    html+='<div class="section"><h2>Your order</h2>'+itemsHtml(l2.body,false)+'</div>';
-    html+='<div class="section"><h2>What was built</h2>'+itemsHtml(l4.body,true)+'</div>';
-    html+='<div id="sec-notbuilt" class="section"><h2>What was not built</h2>'+itemsHtml(l5.body,false)+'</div>';
-    html+='<div id="sec-unordered" class="section"><h2>Never ordered but built</h2>'+itemsHtml(l6.body,false)+'</div>';
-    html+='<div class="section"><h2>Deleted</h2>'+itemsHtml(l7.body,false)+'</div>';
-    html+='<div class="section"><h2>Started but not finished</h2>'+itemsHtml(l3.body,false)+'</div>';
+    html+='<div class="section"><h2>Your order</h2>'+itemsHtml(ord.body,false)+'</div>';
+    html+='<div class="section"><h2>What was built</h2>'+itemsHtml(blt.body,true)+'</div>';
+    html+='<div id="sec-notbuilt" class="section"><h2>What was not built</h2>'+itemsHtml(nblt.body,false)+'</div>';
+    html+='<div id="sec-unordered" class="section"><h2>Never ordered but built</h2>'+itemsHtml(uord.body,false)+'</div>';
+    html+='<div class="section"><h2>Deleted</h2>'+itemsHtml(del_.body,false)+'</div>';
+    html+='<div class="section"><h2>Started but not finished</h2>'+itemsHtml(held.body,false)+'</div>';
 
     document.getElementById('root').innerHTML=html;
 
-    var nb=splitLines(l5.body);
-    var uo=splitLines(l6.body);
+    var nb=splitLines(nblt.body);
+    var uo=splitLines(uord.body);
 
     var secNb=document.getElementById('sec-notbuilt');
     if(secNb){
@@ -167,9 +173,7 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
   }).then(function(r){
     if(!r.ok)return r.text().then(function(){showSignIn();});
     return r.json().then(function(ll){
-      var map={};
-      ll.forEach(function(l){map[l.line_no]=l;});
-      render(map);
+      render(ll);
     });
   }).catch(function(){showSignIn();});
 }());
