@@ -7,6 +7,7 @@ tools/oldlogs/
 tools/batbackups/
 tools/offdesk/_cr_check/
 tools/verdicts/
+tools/held_branch.txt
 *.log
 code_log*.txt
 tools/floor/
