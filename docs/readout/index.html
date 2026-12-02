@@ -74,8 +74,7 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
       hmap[r.heading]=r;
     });
 
-    var m=(sum.body||'').match(/^Job:\s*(.*?)\.\s*Database:/);
-    var summary=m?m[1]:(sum.body||'What the AI did on this job.');
+    var summary=(sum.body&&sum.body.trim())?sum.body:'What the AI did on this job.';
 
     var ord  = hmap['Your order']              ||{body:''};
     var blt  = hmap['What was built']          ||{body:''};
@@ -100,7 +99,7 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
     var secNb=document.getElementById('sec-notbuilt');
     if(secNb){
       secNb.appendChild(makeCopyBtn(
-        'Copy message about what was not built — paste to your AI',
+        'Copy this for your AI',
         function(){
           if(!nb.length)return'Nothing was left unbuilt.';
           return'These items were ordered but not built. Please build them:\n'+nb.map(function(t){return'- '+t;}).join('\n');
@@ -111,7 +110,7 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
     var secUo=document.getElementById('sec-unordered');
     if(secUo){
       secUo.appendChild(makeCopyBtn(
-        'Copy message about items that turned up without being ordered — paste to your AI',
+        'Copy this for your AI',
         function(){
           if(!uo.length)return'Nothing appeared in the database that was not in the order.';
           return'These items appeared in the database but were not in the original order. Please review whether they should stay or be removed:\n'+uo.map(function(t){return'- '+t;}).join('\n');
@@ -149,14 +148,19 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
       headers:hdrs,
       body:JSON.stringify({p_customer:customer,p_job_id:job,p_pass:usePass})
     }).then(function(res){
-      return res.json().then(function(d){return{ok:res.ok,status:res.status,data:d};});
+      if(!res.ok){
+        return res.json().then(
+          function(d){return{ok:false,status:res.status,data:d};},
+          function(){return{ok:false,status:res.status,data:null};}
+        );
+      }
+      return res.json().then(function(d){return{ok:true,status:res.status,data:d};});
     });
   }
 
   function showRefused(data){
     var msg=(data&&data.message)?data.message:'Access refused — the pass may have expired.';
-    localStorage.removeItem('guardops_signin');
-    var connectUrl='https://guardops.getflowops.app/start.html?customer='+encodeURIComponent(customer)+'&job='+encodeURIComponent(job);
+    var connectUrl='https://guardops.getflowops.app/start.html?returnTo='+encodeURIComponent(location.href);
     document.getElementById('root').innerHTML=
       '<p class="summary">'+esc(msg)+'</p>'
       +'<p class="summary"><a href="'+esc(connectUrl)+'" style="color:#6E9BD6;text-decoration:none">Sign in again to reload this report.</a></p>';
