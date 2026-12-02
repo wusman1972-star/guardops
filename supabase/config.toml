@@ -1,2 +1,5 @@
 [functions.connect-supabase]
 verify_jwt = false
+
+[functions.database-call]
+verify_jwt = false
