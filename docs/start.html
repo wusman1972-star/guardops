@@ -147,10 +147,13 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
     window.location.href = SIGNIN_START;
   });
 
+  function safeReturn(u){ try { var x = new URL(u, location.href); return (x.origin === location.origin && (x.protocol === "https:" || x.protocol === "http:")) ? x.href : null; } catch (e) { return null; } }
+
   // Redeem a handoff code delivered as ?hand=CODE after a successful Supabase sign-in.
   var params = new URLSearchParams(window.location.search);
   var rt = params.get('returnTo');
-  if (rt) { try { sessionStorage.setItem('guardops_returnTo', rt); } catch (e) {} }
+  var rtSafe = rt ? safeReturn(rt) : null;
+  if (rtSafe) { try { sessionStorage.setItem('guardops_returnTo', rtSafe); } catch (e) {} }
   var hand   = params.get('hand');
   if (hand) {
     // Remove the code from the address bar immediately — one use, cannot be re-used or shared.
@@ -165,7 +168,7 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
         markStep2Done();
         try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch (e) {}
         var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch (e) {}
-        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch (e) {} location.href = gort; }
+        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch (e) {} var dest = safeReturn(gort); if (dest) location.href = dest; }
       } else {
         console.error('[guardops] handoff redemption failed', result.data && result.data.why);
       }
@@ -183,7 +186,7 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
         markStep2Done();
         try { localStorage.setItem('guardops_signin', JSON.stringify({ ok: true, database_id: reg.database_id })); } catch (e) {}
         var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch (e) {}
-        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch (e) {} location.href = gort; }
+        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch (e) {} var dest = safeReturn(gort); if (dest) location.href = dest; }
       }
     } catch (e) {}
   }
