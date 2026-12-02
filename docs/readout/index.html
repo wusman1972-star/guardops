@@ -18,9 +18,6 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
 .btn{font-family:'Jost',system-ui,sans-serif;font-size:1rem;font-weight:400;min-height:52px;padding:0.9rem 1.5rem;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#6E9BD6;border:1px solid rgba(110,155,214,.45);cursor:pointer;margin-top:1.25rem;transition:border-color .2s,color .2s}
 .btn:hover{border-color:#6E9BD6;color:#EAF3FF}
 .btn:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
-.field{font-family:'Jost',system-ui,sans-serif;font-size:1.0625rem;font-weight:300;width:100%;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF;display:block;margin:0 0 1rem}
-.field::placeholder{color:rgba(143,166,192,.5)}
-.err{font-size:0.8125rem;color:#FF4D3D;margin:0.5rem 0 0}
 *:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -33,47 +30,14 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
 (function(){
   var APIKEY='sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var BASE='https://mfysxqhediepzohzhufp.supabase.co';
-  var SKEY='sb-mfysxqhediepzohzhufp-auth-token';
 
   function qp(n){return new URLSearchParams(location.search).get(n);}
-  function session(){
-    try{var r=localStorage.getItem(SKEY);if(!r)return null;var s=JSON.parse(r);return(s&&s.access_token)||null;}catch(e){return null;}
-  }
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function splitLines(s){return(s||'').split('\n').map(function(t){return t.trim();}).filter(Boolean);}
 
-  function showSignIn(){
+  function notConnected(){
     document.getElementById('root').innerHTML=
-      '<p class="summary">Sign in to see this report.</p>'
-      +'<form id="sform" style="max-width:28rem">'
-      +'<input id="semail" type="email" class="field" placeholder="Email" autocomplete="username" required>'
-      +'<input id="spass" type="password" class="field" placeholder="Password" autocomplete="current-password" required>'
-      +'<div><button type="submit" class="btn">Sign in</button></div>'
-      +'<p id="serr" class="err"></p>'
-      +'</form>';
-    document.getElementById('sform').addEventListener('submit',function(e){
-      e.preventDefault();
-      var email=document.getElementById('semail').value;
-      var pass=document.getElementById('spass').value;
-      document.getElementById('serr').textContent='';
-      fetch(BASE+'/auth/v1/token?grant_type=password',{
-        method:'POST',
-        headers:{'apikey':APIKEY,'Content-Type':'application/json'},
-        body:JSON.stringify({email:email,password:pass})
-      }).then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,data:d};});})
-      .then(function(res){
-        if(res.ok){
-          var d=res.data;
-          if(!d.expires_at)d.expires_at=Math.floor(Date.now()/1000)+(d.expires_in||3600);
-          localStorage.setItem(SKEY,JSON.stringify(d));
-          location.reload();
-        }else{
-          var msg=(res.status>=500)?'Sign-in service unavailable. Try again later.'
-            :((res.data&&(res.data.error_description||res.data.msg))||'Wrong email or password.');
-          document.getElementById('serr').textContent=msg;
-        }
-      }).catch(function(){document.getElementById('serr').textContent='Cannot reach sign-in service. Check your connection.';});
-    });
+      '<p class="summary">Your database is not connected yet. <a href="https://guardops.getflowops.app/start.html" style="color:#6E9BD6;text-decoration:none">Connect it here.</a></p>';
   }
 
   function makeCopyBtn(label,getText){
@@ -156,26 +120,22 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
     }
   }
 
+  var signin=null;
+  try{signin=JSON.parse(localStorage.getItem('guardops_signin')||'null');}catch(e){}
+
+  if(!signin||!signin.ok){notConnected();return;}
+
   var customer=qp('customer');
   var job=qp('job');
-  var tok=session();
 
-  if(!tok){showSignIn();return;}
   if(!customer||!job){
     document.getElementById('root').innerHTML='<p class="summary">No customer or job in the URL.</p>';
     return;
   }
 
-  fetch(BASE+'/rest/v1/rpc/page_for_customer',{
-    method:'POST',
-    headers:{'apikey':APIKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},
-    body:JSON.stringify({p_customer:Number(customer),p_job_id:Number(job)})
-  }).then(function(r){
-    if(!r.ok)return r.text().then(function(){showSignIn();});
-    return r.json().then(function(ll){
-      render(ll);
-    });
-  }).catch(function(){showSignIn();});
+  document.getElementById('root').innerHTML=
+    '<p class="summary">Your database is connected but this page cannot load the report — '
+    +'the connect flow does not carry a session token for the report service.</p>';
 }());
 </script>
 </body>
