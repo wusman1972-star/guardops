@@ -21,7 +21,7 @@ try {
         Log("apply_and_prove: git show failed (exit $LASTEXITCODE) - UNREADABLE")
         exit 0
     }
-    $migrations = @($raw | Where-Object { $_ -match '^migrations/.*\.sql$' })
+    $migrations = @($raw | Where-Object { $_ -match '^migrations/.*\.sql$' -and $_ -notmatch '_rollback\.sql$' })
 
     if ($migrations.Count -eq 0) {
         Set-Content -LiteralPath $resultPath -Value 'NOMIGRATION' -Encoding UTF8
