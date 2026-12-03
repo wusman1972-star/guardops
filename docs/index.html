@@ -513,6 +513,10 @@
       document.getElementById('si-panel').style.display='none';
       document.getElementById('mkt-content').style.display='';
     });
+    if(location.hash==='#login'){
+      document.getElementById('mkt-content').style.display='none';
+      document.getElementById('si-panel').style.display='block';
+    }
   }
 
   function injectSwitch(){
