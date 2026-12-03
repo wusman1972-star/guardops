@@ -38,9 +38,36 @@ try {
     & claude -p "Apply these migration files to Supabase project mfysxqhediepzohzhufp with the apply_migration tool, in filename order, only if not already applied. Then stop. Files: $fullPaths" 2>&1 |
         ForEach-Object { Log("apply: $_") }
 
-    # Step 3: PROVE - separate worker, NOT told what the answer should be
+    # Step 3: PROVE - separate worker, requires BOTH ledger AND installed function bodies
     Log('apply_and_prove: prove worker start')
-    $proveLines = @(& claude -p "Read the migration ledger of Supabase project mfysxqhediepzohzhufp (supabase_migrations.schema_migrations). Reply with one word only: LIVE if every one of these names appears in it, MISSING if any does not. Names: $names" 2>$null)
+    $sqlNames       = ($migrations | ForEach-Object { "'" + [System.IO.Path]::GetFileNameWithoutExtension($_) + "'" }) -join ','
+    $migrationFiles = ($migrations | ForEach-Object { Join-Path $RepoPath $_ }) -join "`n"
+    $provePrompt    = @"
+You are the LIVE prover for Supabase project mfysxqhediepzohzhufp.
+Perform both checks. Reply with ONE word only: LIVE, MISSING, or UNREADABLE.
+
+LEDGER CHECK: Run SQL on project mfysxqhediepzohzhufp:
+  SELECT name FROM supabase_migrations.schema_migrations WHERE name IN ($sqlNames);
+  Every name must appear in the result. If any name is absent: the answer is MISSING.
+
+BODY CHECK: For each file path below, read the file and find every CREATE OR REPLACE FUNCTION statement. For each function found:
+  1. Extract the schema and function name from the declaration line.
+  2. Run SQL on mfysxqhediepzohzhufp:
+       SELECT prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = '<schema>' AND p.proname = '<funcname>';
+  3. Compare prosrc to the body in the file (the text between AS `$function`$ and the closing `$function`$).
+     Ignore leading/trailing whitespace per line. If the bodies differ: the answer is MISSING.
+  If a file has no CREATE OR REPLACE FUNCTION: skip the body check for that file.
+
+If both checks pass for every file: reply LIVE.
+If any check fails: reply MISSING.
+If you cannot read a file or run SQL: reply UNREADABLE.
+Reply ONE word only.
+
+Files:
+$migrationFiles
+"@
+    $proveLines = @(& claude -p $provePrompt 2>$null)
     $word = ($proveLines -join '').Trim()
 
     # Step 4: write exactly the word returned; anything else is UNREADABLE
