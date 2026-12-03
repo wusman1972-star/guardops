@@ -536,6 +536,17 @@
   var pass=signin&&signin.pass||null;
 
   if(!pass&&!tok){showSignIn();return;}
+  if(tok&&(!customer||!job)){
+    var _h={'apikey':APIKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'};
+    Promise.all([
+      fetch(BASE+'/rest/v1/rpc/caller_customer',{method:'POST',headers:_h,body:'{}'}).then(function(r){return r.json();}),
+      fetch(BASE+'/rest/v1/rpc/latest_job_for_caller',{method:'POST',headers:_h,body:'{}'}).then(function(r){return r.json();})
+    ]).then(function(v){
+      if(v[1]){location.replace('/?customer='+v[0]+'&job='+v[1]);}
+      else{wall('The watch is on. The first report appears after the next job.');}
+    }).catch(function(){wall('Could not load your latest report.');});
+    return;
+  }
   if(!customer||!job){wall('No customer or job in the URL.');return;}
 
   injectSwitch();
