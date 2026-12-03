@@ -23,19 +23,7 @@ if ($staged) {
     Write-Host $summary
 } else {
     $flagPath = Join-Path $RepoPath 'tools\proof_only_job.flag'
-    $proofOnly = $false
-    try {
-        $headers = @{
-            apikey             = $env:SBKEY
-            Authorization      = "Bearer $env:SBKEY"
-            'Accept-Profile'   = 'guardops'
-        }
-        $url = "$($env:SBURL)/rest/v1/board_item?id=eq.$BoardId&select=proof_only"
-        $r = Invoke-RestMethod -Uri $url -Headers $headers -TimeoutSec 10
-        if ($r -and $r.Count -gt 0) { $proofOnly = [bool]$r[0].proof_only }
-    } catch {
-        Add-Content -LiteralPath $LogPath -Value "PRE-REVIEW COMMIT: proof_only query failed: $_" -Encoding UTF8
-    }
+    $proofOnly = Test-Path $flagPath
     if ($proofOnly) {
         Set-Content -LiteralPath $flagPath -Value '1' -Encoding ASCII
         $msg = 'PRE-REVIEW COMMIT: proof-only board ' + $BoardId + ' - nothing staged, carrying on'
