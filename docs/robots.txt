@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /pick.html
+Disallow: /readout/
+
+Sitemap: https://guardops.getflowops.app/sitemap.xml
