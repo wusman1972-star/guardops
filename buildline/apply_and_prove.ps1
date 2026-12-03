@@ -50,14 +50,12 @@ LEDGER CHECK: Run SQL on project mfysxqhediepzohzhufp:
   SELECT name FROM supabase_migrations.schema_migrations WHERE name IN ($sqlNames);
   Every name must appear in the result. If any name is absent: the answer is MISSING.
 
-BODY CHECK: For each file path below, read the file and find every CREATE OR REPLACE FUNCTION statement. For each function found:
-  1. Extract the schema and function name from the declaration line.
-  2. Run SQL on mfysxqhediepzohzhufp:
+BODY CHECK: Walk the files below in the order listed. For each file, find every CREATE OR REPLACE FUNCTION statement and record its function signature (schema + function name) and its body (text between AS `$function`$ and the closing `$function`$). If the same function signature appears in a later file, that later body replaces the earlier one — only the last definition per signature is kept. After all files are walked, for each unique function signature in the final set:
+  1. Run SQL on mfysxqhediepzohzhufp:
        SELECT prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
        WHERE n.nspname = '<schema>' AND p.proname = '<funcname>';
-  3. Compare prosrc to the body in the file (the text between AS `$function`$ and the closing `$function`$).
-     Ignore leading/trailing whitespace per line. If the bodies differ: the answer is MISSING.
-  If a file has no CREATE OR REPLACE FUNCTION: skip the body check for that file.
+  2. Compare prosrc to the final body. Ignore leading/trailing whitespace per line. If they differ: the answer is MISSING.
+  If no file in the set contains CREATE OR REPLACE FUNCTION: skip the body check entirely.
 
 If both checks pass for every file: reply LIVE.
 If any check fails: reply MISSING.
