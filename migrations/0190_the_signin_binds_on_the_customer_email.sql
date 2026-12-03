@@ -62,13 +62,14 @@ BEGIN
     RAISE EXCEPTION '[NO EMAIL] JWT carries no email claim';
   END IF;
 
-  -- Fault 1 fix: refuse unverified email (token-backed check via auth.users).
+  -- Fault 1 fix: refuse unverified email or email mismatch (both halves required).
   IF NOT EXISTS (
     SELECT 1 FROM auth.users
      WHERE id = v_uid
        AND email_confirmed_at IS NOT NULL
+       AND lower(email) = lower(v_email)
   ) THEN
-    RAISE EXCEPTION '[UNVERIFIED EMAIL] email % is not verified; bind refused', v_email;
+    RAISE EXCEPTION '[SIGN-IN MISMATCH] sign-in could not be matched for %; bind refused', v_email;
   END IF;
 
   -- Fault 2 fix: resolve customer and ambiguity in ONE statement (INTO STRICT).
