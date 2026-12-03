@@ -5,6 +5,7 @@
   --paper:#0A0A0C;--card:#111116;--found:#FF4D3D;
   --kept:#50C878;--extra:#E0A33E;
   --btn-edge:rgba(110,155,214,.45);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
@@ -20,3 +21,24 @@ body{margin:0;background:var(--bg);color:var(--ink);
   transition:border-color .2s ease,color .2s ease}
 .btn:hover{border-color:var(--link);color:var(--ink)}
 .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn:disabled{opacity:.45}
+nav.mkt-bar{display:grid;grid-template-columns:auto auto;
+  justify-content:space-between;align-items:center;column-gap:2rem;
+  border-bottom:1px solid var(--rule);padding:18px clamp(1rem,3.5vw,2rem)}
+.mkt-brand{display:flex;align-items:center;gap:.9rem;text-decoration:none;color:inherit}
+.mkt-brand:hover .mkt-seal-path{stroke:#EAF3FF}
+.mkt-seal-path{stroke:rgba(143,166,192,.55);transition:stroke .18s}
+.mkt-wordmark{font-size:19px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
+.mkt-o{position:relative;display:inline-block}
+.mkt-odot{display:inline-block;width:.19em;height:.19em;border-radius:50%;
+  background:var(--found);position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%)}
+.mkt-nav{display:flex;gap:2rem;align-items:center}
+.mkt-nav a{color:var(--link);text-decoration:none;font-size:17px;
+  font-weight:300;white-space:nowrap}
+.mkt-nav a:hover{color:#EAF3FF}
+.mkt-footer{border-top:1px solid var(--rule);padding:1.4rem 0 3rem;
+  font-size:13px;color:var(--ink-faint);display:flex;gap:1.5rem;
+  flex-wrap:wrap;align-items:center}
+.mkt-footer a{color:var(--ink-faint);text-decoration:none}
+.mkt-footer a:hover{color:#EAF3FF}

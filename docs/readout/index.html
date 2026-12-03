@@ -8,29 +8,42 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
-nav.mkt-bar{border-bottom:1px solid var(--rule);padding:18px clamp(1rem,5vw,2rem)}
-.mkt-brand{text-decoration:none}
-.mkt-wordmark{font-size:19px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
 .summary{font-size:1.125rem;font-weight:300;margin:0 0 2.5rem;color:rgba(234,243,255,.82)}
 .section{border-top:1px solid rgba(143,166,192,.14);padding:2rem 0}
 h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppercase;color:rgba(143,166,192,.6);margin:0 0 1.25rem}
 .item{font-size:1rem;font-weight:300;color:#EAF3FF;margin:0 0 0.75rem}
 .proof{display:block;font-size:0.8125rem;font-weight:400;color:rgba(143,166,192,.6);margin-top:0.2rem}
 .none{font-size:1rem;font-weight:300;color:rgba(143,166,192,.45);margin:0}
-.btn:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+
 <nav class="mkt-bar">
-  <div style="max-width:46rem;margin:0 auto;display:flex;align-items:center">
-    <a class="mkt-brand" href="/"><span class="mkt-wordmark">Guard<span style="color:var(--found)">Ops</span></span></a>
+  <a class="mkt-brand" href="/">
+    <svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">
+      <path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>
+      <rect x="52" y="50" width="28" height="28" fill="var(--found)"/>
+    </svg>
+    <span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>
+  </a>
+  <div class="mkt-nav">
+    <a href="/#login">Log in</a>
+    <a href="/start.html">Get started</a>
   </div>
 </nav>
+
 <div class="wrap">
   <div id="root"></div>
+  <footer class="mkt-footer">
+    <a href="#">Privacy policy</a>
+    <a href="#">Terms of service</a>
+    <a href="mailto:guardops@getflowops.app">guardops@getflowops.app</a>
+    <span>© 2026 GuardOps.</span>
+  </footer>
 </div>
+
 <script>
 (function(){
   var APIKEY='sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';

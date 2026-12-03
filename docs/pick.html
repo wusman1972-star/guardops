@@ -8,19 +8,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
-nav.mkt-bar{border-bottom:1px solid var(--rule);padding:18px clamp(1rem,3.5vw,2rem)}
-.mkt-brand{text-decoration:none}
-.mkt-wordmark{font-size:19px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
 a{color:#6E9BD6;text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
-.seal svg path{stroke:rgba(143,166,192,.55);transition:stroke .3s ease}
-.seal:hover svg path{stroke:#EAF3FF}
-.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:var(--found);border-radius:50%;transform:translate(-50%,-50%)}
 .label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
 .head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
-.rule{border-top:1px solid rgba(143,166,192,.14)}
 .small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
-.btn:disabled{cursor:not-allowed;opacity:.45}
 .radio-row{display:flex;align-items:flex-start;gap:1rem;border:1px solid rgba(143,166,192,.2);border-radius:2px;padding:1rem 1.25rem;cursor:pointer;transition:border-color .2s ease;width:100%;max-width:28rem;box-sizing:border-box}
 .radio-row:hover{border-color:rgba(110,155,214,.4)}
 .radio-row:has(input:checked){border-color:rgba(110,155,214,.65)}
@@ -31,42 +23,40 @@ a:hover{color:#EAF3FF}
 </head>
 <body>
 
-<div style="display:flex;flex-direction:column">
+<nav class="mkt-bar">
+  <a class="mkt-brand" href="/">
+    <svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">
+      <path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>
+      <rect x="52" y="50" width="28" height="28" fill="var(--found)"/>
+    </svg>
+    <span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>
+  </a>
+  <div class="mkt-nav">
+    <a href="/#login">Log in</a>
+    <a href="/start.html">Get started</a>
+  </div>
+</nav>
 
-  <nav class="mkt-bar">
-    <div style="max-width:46rem;margin:0 auto;display:flex;align-items:center">
-      <a class="mkt-brand" href="/"><span class="mkt-wordmark">Guard<span style="color:var(--found)">Ops</span></span></a>
-    </div>
-  </nav>
+<div class="wrap">
 
-  <div style="padding:3rem 3rem 2.5rem">
-    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:2rem">
+  <h1 style="margin:3rem 0 2rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Which database should GuardOps watch?</h1>
 
-      <h1 style="margin:0;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Which database should GuardOps watch?</h1>
+  <div id="rows" style="display:flex;flex-direction:column;gap:0.75rem"></div>
 
-      <div id="rows" style="display:flex;flex-direction:column;gap:0.75rem"></div>
-
-      <div>
-        <button type="button" id="watch" class="btn" disabled>Start watching</button>
-      </div>
-
-      <div class="small">GuardOps reads only the shape of the database — the names of tables, columns and functions, and when they change. It never reads the rows inside any table.</div>
-
-      <div id="msg" class="small" style="display:none;color:rgba(234,243,255,.55)"></div>
-
-    </div>
+  <div style="margin:2rem 0 0">
+    <button type="button" id="watch" class="btn" disabled>Start watching</button>
   </div>
 
-  <div class="rule" style="padding:3rem">
-    <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:1rem">
-      <div style="display:flex;flex-wrap:wrap;gap:2rem;font-size:0.9375rem">
-        <a href="#privacy">Privacy policy</a>
-        <a href="#terms">Terms of service</a>
-        <a href="mailto:guardops@getflowops.app">guardops@getflowops.app</a>
-      </div>
-      <div style="font-size:0.9375rem;color:rgba(143,166,192,.45)">&copy; 2026 GuardOps.</div>
-    </div>
-  </div>
+  <div class="small" style="margin:1.5rem 0 0">GuardOps reads only the shape of the database — the names of tables, columns and functions, and when they change. It never reads the rows inside any table.</div>
+
+  <div id="msg" class="small" style="display:none;color:rgba(234,243,255,.55)"></div>
+
+  <footer class="mkt-footer">
+    <a href="#">Privacy policy</a>
+    <a href="#">Terms of service</a>
+    <a href="mailto:guardops@getflowops.app">guardops@getflowops.app</a>
+    <span>© 2026 GuardOps.</span>
+  </footer>
 
 </div>
 
@@ -120,7 +110,6 @@ a:hover{color:#EAF3FF}
       label.querySelector('input').addEventListener('change', function () {
         state.selectedRef  = proj.ref;
         state.selectedName = proj.name;
-        watchBtn.classList.add('btn-now');
         watchBtn.disabled = false;
       });
 
@@ -133,7 +122,7 @@ a:hover{color:#EAF3FF}
     if (!retryBtn) {
       retryBtn = document.createElement('button');
       retryBtn.type = 'button';
-      retryBtn.className = 'btn btn-now';
+      retryBtn.className = 'btn';
       retryBtn.style.marginTop = '0.5rem';
       retryBtn.addEventListener('click', function () {
         retryBtn.disabled = true;

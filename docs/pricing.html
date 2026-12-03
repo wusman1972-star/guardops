@@ -18,22 +18,6 @@
 <link rel="stylesheet" href="/app.css">
 <style>
 
-  .mkt-bar{display:grid;grid-template-columns:auto auto;justify-content:space-between;
-    align-items:center;column-gap:2rem;padding:1.5rem 0}
-  .mkt-brand{display:flex;align-items:center;gap:.9rem;text-decoration:none;color:inherit}
-  .mkt-brand:hover .mkt-seal-path{stroke:#EAF3FF}
-  .mkt-seal-path{stroke:rgba(143,166,192,.55);transition:stroke .18s}
-  .mkt-wordmark{font-size:40px;font-weight:400;letter-spacing:-.005em;
-    white-space:nowrap;line-height:1}
-  .mkt-o{position:relative;display:inline-block}
-  .mkt-odot{display:inline-block;width:.19em;height:.19em;border-radius:50%;
-    background:var(--found);position:absolute;left:50%;top:50%;
-    transform:translate(-50%,-50%)}
-  .mkt-nav{display:flex;gap:2rem;align-items:center}
-  .mkt-nav a{color:var(--link);text-decoration:none;font-size:17px;
-    font-weight:300;white-space:nowrap}
-  .mkt-nav a:hover{color:#EAF3FF}
-
   .mkt-section{border-top:1px solid var(--rule);padding:2.4rem 0}
   .mkt-section p{margin:0}
   .mkt-label{font-size:13px;font-weight:400;letter-spacing:.22em;
@@ -53,34 +37,25 @@
   .mkt-a{color:var(--ink-soft);margin:0 0 1.5rem!important}
   .mkt-a:last-child{margin-bottom:0!important}
 
-  a.mkt-cta{color:var(--link);text-decoration:none}
-  a.mkt-cta:hover{color:#EAF3FF}
-
-  .mkt-footer{border-top:1px solid var(--rule);padding:1.4rem 0 3rem;
-    font-size:13px;color:var(--ink-faint);display:flex;gap:1.5rem;
-    flex-wrap:wrap;align-items:center}
-  .mkt-footer a{color:var(--ink-faint);text-decoration:none}
-  .mkt-footer a:hover{color:#EAF3FF}
-
-
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <nav class="mkt-bar">
-    <a class="mkt-brand" href="/">
-      <svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">
-        <path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>
-        <rect x="52" y="50" width="28" height="28" fill="var(--found)"/>
-      </svg>
-      <span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>
-    </a>
-    <div class="mkt-nav">
-      <a href="/#login">Log in</a>
-      <a href="/start.html">Get started</a>
-    </div>
-  </nav>
+<nav class="mkt-bar">
+  <a class="mkt-brand" href="/">
+    <svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">
+      <path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>
+      <rect x="52" y="50" width="28" height="28" fill="var(--found)"/>
+    </svg>
+    <span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>
+  </a>
+  <div class="mkt-nav">
+    <a href="/#login">Log in</a>
+    <a href="/start.html">Get started</a>
+  </div>
+</nav>
+
+<div class="wrap">
 
   <div class="mkt-section">
     <h1 style="font-size:clamp(1.7rem,5vw,2.5rem);font-weight:300;line-height:1.2;margin:0 0 1.2rem;letter-spacing:-.01em">Prove it free. Pay when you hand it to a client.</h1>

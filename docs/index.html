@@ -22,22 +22,6 @@
 <style>
 
   /* ── MARKETING PAGE ── */
-  .mkt-bar{display:grid;grid-template-columns:auto auto;justify-content:space-between;
-    align-items:center;column-gap:2rem;padding:1.5rem 0}
-  .mkt-brand{display:flex;align-items:center;gap:.9rem;text-decoration:none;color:inherit}
-  .mkt-brand:hover .mkt-seal-path{stroke:#EAF3FF}
-  .mkt-seal-path{stroke:rgba(143,166,192,.55);transition:stroke .18s}
-  .mkt-wordmark{font-size:40px;font-weight:400;letter-spacing:-.005em;
-    white-space:nowrap;line-height:1}
-  .mkt-o{position:relative;display:inline-block}
-  .mkt-odot{display:inline-block;width:.19em;height:.19em;border-radius:50%;
-    background:var(--found);position:absolute;left:50%;top:50%;
-    transform:translate(-50%,-50%)}
-  .mkt-nav{display:flex;gap:2rem;align-items:center}
-  .mkt-nav a{color:var(--link);text-decoration:none;font-size:17px;
-    font-weight:300;white-space:nowrap}
-  .mkt-nav a:hover{color:#EAF3FF}
-
   .mkt-section{border-top:1px solid var(--rule);padding:2.4rem 0}
   .mkt-section p{margin:0}
   .mkt-label{font-size:13px;font-weight:400;letter-spacing:.22em;
@@ -71,20 +55,11 @@
   .mkt-a{color:var(--ink-soft);margin:0 0 1.5rem!important}
   .mkt-a:last-child{margin-bottom:0!important}
 
-  a.mkt-cta{color:var(--link);text-decoration:none}
-  a.mkt-cta:hover{color:#EAF3FF}
-
-  .mkt-footer{border-top:1px solid var(--rule);padding:1.4rem 0 3rem;
-    font-size:13px;color:var(--ink-faint);display:flex;gap:1.5rem;
-    flex-wrap:wrap;align-items:center}
-  .mkt-footer a{color:var(--ink-faint);text-decoration:none}
-  .mkt-footer a:hover{color:#EAF3FF}
-
   /* ── SIGN-IN PANEL ── */
   .si-panel{border-top:1px solid var(--rule);padding:2.4rem 0}
   .si-brand{font-size:17px;font-weight:400;color:var(--ink);margin:0 0 1.6rem}
   .specimen{background:var(--card);border:1px solid var(--rule);
-    padding:.85rem 1rem;margin:0 0 1.4rem;max-width:34rem}
+    padding:.85rem 1rem;margin:0 0 1.4rem}
   .sp-row{display:flex;gap:.6em;padding:.3rem 0;font-size:.9rem;
     line-height:1.65;color:var(--ink);font-variant-numeric:tabular-nums}
   .sp-no{width:1ch;flex-shrink:0;color:var(--ink-faint);
@@ -96,7 +71,7 @@
   .sp-head{display:flex;justify-content:space-between;font-size:.72rem;
     color:var(--ink-faint);letter-spacing:.05em;border-bottom:1px solid var(--rule);
     padding-bottom:.5rem;margin-bottom:.35rem}
-  .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft);max-width:52ch}
+  .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft)}
   .si-form{max-width:24rem;background:var(--card);border:1px solid var(--rule);
     border-radius:3px;padding:1.2rem 1.2rem 1rem}
   .si-label{display:block;font-size:.78rem;color:var(--ink-soft);
@@ -120,7 +95,9 @@
     user-select:none}
   .switch label:hover{color:var(--ink)}
   .switch .on{background:var(--mark);color:var(--paper)}
-  #tech:checked ~ .switch .plainbtn{background:transparent;color:var(--ink-soft)}
+  .switch .btn{min-height:0;padding:.42rem 1.05rem;border:none;border-radius:0;
+    display:block;font-size:.8rem;transition:none}
+  #tech:checked ~ .switch .btn{background:transparent;color:var(--ink-soft)}
   #tech:checked ~ .switch .techbtn{background:var(--mark);color:var(--paper)}
   .page2{display:none}
   #tech:checked ~ .page1{display:none}
@@ -144,10 +121,6 @@
   .said:last-child{margin-bottom:0}
   .said b{color:var(--ink);font-weight:500}
 
-  .order{display:inline-block;margin-top:.7rem;padding:.38rem .9rem;
-    border:1px solid var(--ink);border-radius:999px;background:transparent;
-    color:var(--ink);font-size:.78rem;cursor:pointer;font-family:inherit}
-  .order:hover{background:var(--mark);color:var(--paper)}
   .order-note{display:none;margin-top:.6rem;font-size:.82rem;color:var(--ink-soft)}
 
   .cols{display:grid;grid-template-columns:1fr 1px 1fr;gap:0 1.3rem;
@@ -175,7 +148,7 @@
   .ev dl{display:grid;grid-template-columns:7.5rem 1fr;gap:.35rem .9rem;margin:0}
   .ev dt{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
     color:var(--ink-faint);padding-top:.2rem}
-  .ev dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  .ev dd{margin:0;font-family:var(--mono);
     font-size:.74rem;line-height:1.6;color:var(--ink-soft);
     white-space:pre-wrap;overflow-wrap:anywhere}
   .ev dd.plain{font-family:inherit;font-size:.86rem}
@@ -187,7 +160,7 @@
   .change .divider{background:var(--rule);align-self:stretch}
   .change .cap{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
     color:var(--ink-faint);margin:0 0 .3rem}
-  .change code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  .change code{font-family:var(--mono);
     font-size:.82rem;display:block;line-height:1.7}
   .change .was code{color:var(--ink-faint);text-decoration:line-through;
     text-decoration-thickness:1px}
@@ -214,6 +187,20 @@
 </style>
 </head>
 <body>
+<nav class="mkt-bar" id="topnav">
+  <a class="mkt-brand" href="/">
+    <svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">
+      <path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>
+      <rect x="52" y="50" width="28" height="28" fill="var(--found)"/>
+    </svg>
+    <span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>
+  </a>
+  <div class="mkt-nav" id="topnav-links">
+    <a href="/pricing.html">Pricing</a>
+    <a href="#" class="mkt-login-link">Log in</a>
+    <a href="/start.html">Get started</a>
+  </div>
+</nav>
 <div class="wrap">
 
   <div id="gwall"></div>
@@ -272,7 +259,7 @@
   function proofBlock(proof){
     if(!proof||proof.trim()==='nothing to prove')
       return'<p class="said" style="color:var(--ink-faint)">Nothing to prove.</p>';
-    return'<pre style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;'
+    return'<pre style="margin:0;font-family:var(--mono);'
       +'font-size:.74rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;'
       +'color:var(--ink-soft)">'+esc(proof)+'</pre>';
   }
@@ -310,7 +297,7 @@
       unbuiltHtml=unbuilt.map(function(t,i){
         var bid='_ob'+i;
         return'<p class="said"><span class="what">'+esc(t)+'</span></p>'
-          +'<button class="order" type="button" onclick="(function(b){'
+          +'<button class="btn" type="button" onclick="(function(b){'
           +'var n=document.getElementById(\''+bid+'\');'
           +'n.style.display=\'block\';b.disabled=true;b.style.opacity=.4;'
           +'var tx=n.querySelector(\'code\').textContent;'
@@ -320,7 +307,7 @@
           +'else{n.querySelector(\'.copied\').textContent=\'Select the line above and copy it.\'}'
           +'})(this)">Order the fix</button>'
           +'<div class="order-note" id="'+bid+'" style="display:none">'
-          +'<code style="display:block;font-family:ui-monospace,Menlo,Consolas,monospace;'
+          +'<code style="display:block;font-family:var(--mono);'
           +'font-size:.78rem;line-height:1.6;background:var(--card);border:1px solid var(--rule);'
           +'border-radius:3px;padding:.7rem .8rem;color:var(--ink)">'+esc(t)+'</code>'
           +'<p class="copied" style="margin:.5rem 0 0;font-size:.78rem;color:var(--ink-faint)"></p>'
@@ -371,27 +358,14 @@
       :'GuardOps records what your workers actually did and delivers the proof directly to you.';
 
     document.getElementById('gwall').innerHTML=
-      '<nav class="mkt-bar">'
-      +'<a class="mkt-brand" href="/">'
-      +'<svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">'
-      +'<path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>'
-      +'<rect x="52" y="50" width="28" height="28" fill="var(--found)"/>'
-      +'</svg>'
-      +'<span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>'
-      +'</a>'
-      +'<div class="mkt-nav">'
-      +'<a href="/pricing.html">Pricing</a>'
-      +'<a href="#" class="mkt-login-link">Log in</a>'
-      +'<a href="/start.html">Get started</a>'
-      +'</div>'
-      +'</nav>'
-      +'<div id="mkt-content">'
+      '<div id="mkt-content">'
       +'<div class="mkt-section">'
+      +'<p style="font-size:40px;font-weight:400;letter-spacing:-.005em;line-height:1;margin:0 0 1.2rem">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</p>'
       +'<h1 style="font-size:clamp(1.7rem,5vw,2.5rem);font-weight:300;line-height:1.2;margin:0 0 1.2rem;letter-spacing:-.01em">You built it. Now prove it.</h1>'
       +'<p class="mkt-desc">Whether you are proving it to a client or proving it to yourself, GuardOps reads the job in plain words, then reads the database itself. You get one dated page: what was delivered, what is still missing, what the AI added that nobody asked for, and what it deleted. With the proof behind every line.</p>'
       +'<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.6rem;align-items:center">'
       +'<a href="/start.html" class="btn" style="text-decoration:none">Prove your first project free</a>'
-      +'<a href="#proof" class="mkt-cta">See a delivery proof</a>'
+      +'<a href="#proof" class="btn">See a delivery proof</a>'
       +'</div>'
       +'</div>'
       +'<div class="mkt-section">'
@@ -438,9 +412,9 @@
       +'<div class="mkt-section">'
       +'<p class="mkt-label">Which one are you</p>'
       +'<p class="mkt-desc" style="font-weight:400">You are building for a client.</p>'
-      +'<p class="mkt-desc mkt-subline">Hand this page over with the invoice and the argument does not start. <a href="/pricing.html" class="mkt-cta">See the plans</a></p>'
+      +'<p class="mkt-desc mkt-subline">Hand this page over with the invoice and the argument does not start. <a href="/pricing.html" class="btn">See the plans</a></p>'
       +'<p class="mkt-desc" style="font-weight:400">You are building for yourself.</p>'
-      +'<p class="mkt-desc mkt-subline">See what your AI actually did on your own work. Free, one project. <a href="/start.html" class="mkt-cta">Prove your first project free</a></p>'
+      +'<p class="mkt-desc mkt-subline">See what your AI actually did on your own work. Free, one project. <a href="/start.html" class="btn">Prove your first project free</a></p>'
       +'</div>'
       +'<div class="mkt-section">'
       +'<p class="mkt-label">Three moments</p>'
@@ -454,7 +428,7 @@
       +'<p class="mkt-desc mkt-subline">GuardOps never blocks a publish, never writes code, never marks its own homework, and never holds your client\'s data. It reads, it compares, it reports.</p>'
       +'</div>'
       +'<div class="mkt-section">'
-      +'<a href="/start.html" class="mkt-cta">Get started</a>'
+      +'<a href="/start.html" class="btn">Get started</a>'
       +'</div>'
       +'<footer class="mkt-footer">'
       +'<a href="#">Privacy policy</a>'
@@ -513,7 +487,7 @@
     inp.id='tech';
     var sw=document.createElement('div');
     sw.className='switch';
-    sw.innerHTML='<label for="tech" class="plainbtn on">Plain words</label>'
+    sw.innerHTML='<label for="tech" class="btn on">Plain words</label>'
       +'<label for="tech" class="techbtn">Show me the proof</label>';
     var ey=document.createElement('p');
     ey.className='eyebrow';
@@ -527,14 +501,14 @@
   function wallRetry(msg){
     var g=document.getElementById('gwall');
     g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>'
-      +'<button id="gretry" class="order" type="button" style="margin-top:.6rem">Retry</button>';
+      +'<button id="gretry" class="btn" type="button" style="margin-top:.6rem">Retry</button>';
     document.getElementById('gretry').addEventListener('click',loadReport);
   }
 
   function wallSignIn(msg){
     var g=document.getElementById('gwall');
     g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>'
-      +'<button id="gretry" class="order" type="button" style="margin-top:.6rem">Sign in with Supabase</button>';
+      +'<button id="gretry" class="btn" type="button" style="margin-top:.6rem">Sign in with Supabase</button>';
     document.getElementById('gretry').addEventListener('click',function(){
       localStorage.removeItem('guardops_signin');
       try{sessionStorage.setItem('guardops_returnTo',location.href);}catch(e){}
