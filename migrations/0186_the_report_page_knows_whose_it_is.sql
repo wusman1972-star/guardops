@@ -1,5 +1,7 @@
 -- 0186: page_for_customer signed-in path now reads the customer from the
--- sign-in (caller_customer) instead of trusting the caller-supplied p_customer.
+-- sign-in (caller_customer) instead of trusting the caller-supplied p_customer,
+-- calls act_as_house before any current_account() call on every signed-in route,
+-- and falls back to service-role path when caller_customer() is null.
 -- The pass path is unchanged byte-for-byte.
 
 CREATE OR REPLACE FUNCTION guardops.page_for_customer(p_customer bigint, p_job_id bigint, p_pass text DEFAULT NULL::text)
@@ -52,31 +54,60 @@ BEGIN
     PERFORM guardops.mint_house(v_cust_account);
 
   ELSE
-    -- Signed-in path: bind to the customer that owns this JWT, not the caller.
     v_caller := guardops.caller_customer();
 
-    IF v_caller IS NULL THEN
-      RAISE EXCEPTION '[NOT SIGNED IN] no customer is bound to this session';
-    END IF;
+    IF v_caller IS NOT NULL THEN
+      -- Signed-in JWT path: bind to the customer that owns this JWT.
+      IF p_customer IS DISTINCT FROM v_caller THEN
+        RAISE EXCEPTION
+          '[NOT YOURS] customer % does not belong to the signed-in user',
+          p_customer;
+      END IF;
 
-    IF p_customer IS DISTINCT FROM v_caller THEN
-      RAISE EXCEPTION
-        '[NOT YOURS] customer % does not belong to the signed-in user',
-        p_customer;
-    END IF;
+      -- Set the house BEFORE any current_account() call.
+      PERFORM guardops.act_as_house(v_caller);
 
-    SELECT j.account_id INTO v_job_account
-      FROM guardops.job j
-     WHERE j.id = p_job_id;
+      SELECT j.account_id INTO v_job_account
+        FROM guardops.job j
+       WHERE j.id = p_job_id;
 
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'job % not found', p_job_id;
-    END IF;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'job % not found', p_job_id;
+      END IF;
 
-    IF v_job_account IS DISTINCT FROM guardops.current_account() THEN
-      RAISE EXCEPTION
-        '[NOT YOURS] job % does not belong to the signed-in account',
-        p_job_id;
+      IF v_job_account IS DISTINCT FROM guardops.current_account() THEN
+        RAISE EXCEPTION
+          '[NOT YOURS] job % does not belong to the signed-in account',
+          p_job_id;
+      END IF;
+
+    ELSE
+      -- Service-role / no-JWT path: pre-0186 behaviour exactly.
+      PERFORM guardops.act_as_house(p_customer);
+
+      SELECT c.account_id INTO v_cust_account
+        FROM guardops.customer c
+       WHERE c.id = p_customer;
+
+      IF v_cust_account IS DISTINCT FROM guardops.current_account() THEN
+        RAISE EXCEPTION
+          '[NOT YOURS] customer % does not belong to the signed-in account',
+          p_customer;
+      END IF;
+
+      SELECT j.account_id INTO v_job_account
+        FROM guardops.job j
+       WHERE j.id = p_job_id;
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'job % not found', p_job_id;
+      END IF;
+
+      IF v_job_account IS DISTINCT FROM guardops.current_account() THEN
+        RAISE EXCEPTION
+          '[NOT YOURS] job % does not belong to the signed-in account',
+          p_job_id;
+      END IF;
     END IF;
   END IF;
 
