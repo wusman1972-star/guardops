@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="GuardOps">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GuardOps","applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free for twenty parts"},{"@type":"Offer","price":"25","priceCurrency":"USD","description":"Per month"}]}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GuardOps","applicationCategory":"DeveloperApplication","operatingSystem":"Web"}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,6 +24,7 @@
     --ink-faint:rgba(143,166,192,.6);--rule:rgba(143,166,192,.14);
     --link:#6E9BD6;--mark:#EAF3FF;
     --paper:#0A0A0C;--card:#111116;--found:#FF4D3D;
+    --kept:#50C878;--extra:#E0A33E;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
@@ -42,7 +43,7 @@
     white-space:nowrap;line-height:1}
   .mkt-o{position:relative;display:inline-block}
   .mkt-odot{display:inline-block;width:.19em;height:.19em;border-radius:50%;
-    background:#FF4D3D;position:absolute;left:50%;top:50%;
+    background:var(--found);position:absolute;left:50%;top:50%;
     transform:translate(-50%,-50%)}
   .mkt-nav{display:flex;gap:2rem;align-items:center}
   .mkt-nav a{color:var(--link);text-decoration:none;font-size:17px;
@@ -61,10 +62,10 @@
     padding-bottom:3rem}
   .mkt-step:last-child{padding-bottom:0}
   .mkt-step-left{display:flex;flex-direction:column;align-items:center}
-  .mkt-dot{width:11px;height:11px;border-radius:50%;background:#FF4D3D;
+  .mkt-dot{width:11px;height:11px;border-radius:50%;background:var(--found);
     flex-shrink:0;margin-top:.35rem}
   .mkt-dot-hollow{width:11px;height:11px;border-radius:50%;
-    border:2px solid #FF4D3D;box-sizing:border-box;background:transparent;
+    border:2px solid var(--found);box-sizing:border-box;background:transparent;
     flex-shrink:0;margin-top:.35rem}
   .mkt-step-line{width:1px;background:var(--rule);flex:1;margin-top:4px}
   .mkt-step-heading{font-size:17px;font-weight:400;margin:0 0 .5rem;line-height:1.4}
@@ -74,16 +75,15 @@
   .mkt-record{border-top:1px solid var(--rule)}
   .mkt-record-row{display:grid;grid-template-columns:9rem 1fr;gap:.4rem 1.2rem;
     padding:.7rem 0;border-bottom:1px solid var(--rule);font-size:17px}
-  .mkt-record-row.mkt-bad{color:#FF4D3D}
+  .mkt-record-row.mkt-bad{color:var(--found)}
   .mkt-record-label{font-size:13px;font-weight:400;letter-spacing:.08em;
     color:var(--ink-faint);padding-top:.2rem;text-transform:uppercase}
-  .mkt-record-row.mkt-bad .mkt-record-label{color:#FF4D3D}
+  .mkt-record-row.mkt-bad .mkt-record-label{color:var(--found)}
 
   .mkt-q{font-size:17px;font-weight:400;margin:0 0 .4rem!important}
   .mkt-a{color:var(--ink-soft);margin:0 0 1.5rem!important}
   .mkt-a:last-child{margin-bottom:0!important}
 
-  .mkt-close{margin:0 0 .8rem!important}
   a.mkt-cta{color:var(--link);text-decoration:none}
   a.mkt-cta:hover{color:#EAF3FF}
 
@@ -393,7 +393,7 @@
       +'<a class="mkt-brand" href="/">'
       +'<svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">'
       +'<path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>'
-      +'<rect x="52" y="50" width="28" height="28" fill="#FF4D3D"/>'
+      +'<rect x="52" y="50" width="28" height="28" fill="var(--found)"/>'
       +'</svg>'
       +'<span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>'
       +'</a>'
@@ -418,7 +418,6 @@
       +'<p class="mkt-desc mkt-subline">A signed contract proves what was promised. It has never once proved what was built. That is the gap you keep falling into, and it is the only thing GuardOps does.</p>'
       +'</div>'
       +'<div class="mkt-section" id="proof">'
-      +'<p class="mkt-label">Delivery proof</p>'
       +'<p class="mkt-desc" style="font-weight:400">This is what you hand the client.</p>'
       +'<div style="border:1px solid var(--rule);border-radius:3px;overflow:hidden;margin:1.2rem 0">'
       +'<div style="background:var(--card);padding:.8rem 1rem;border-bottom:1px solid var(--rule)">'
@@ -427,27 +426,27 @@
       +'</div>'
       +'<div class="mkt-record">'
       +'<div class="mkt-record-row" style="grid-template-columns:6rem 1fr">'
-      +'<span class="mkt-record-label" style="color:#50C878">DELIVERED</span>'
+      +'<span class="mkt-record-label" style="color:var(--kept)">DELIVERED</span>'
       +'<div><div>Customers can register, log in and reset a password</div>'
       +'<div style="font-size:.85rem;color:var(--ink-soft)">Four tables, sign-in working, one account per email enforced by the database itself</div></div>'
       +'</div>'
       +'<div class="mkt-record-row" style="grid-template-columns:6rem 1fr">'
-      +'<span class="mkt-record-label" style="color:#50C878">DELIVERED</span>'
+      +'<span class="mkt-record-label" style="color:var(--kept)">DELIVERED</span>'
       +'<div><div>Bookings, with payment through Stripe</div>'
       +'<div style="font-size:.85rem;color:var(--ink-soft)">Live charge recorded against a real booking row, not test mode</div></div>'
       +'</div>'
       +'<div class="mkt-record-row mkt-bad" style="grid-template-columns:6rem 1fr">'
-      +'<span class="mkt-record-label" style="color:#FF4D3D">MISSING</span>'
+      +'<span class="mkt-record-label" style="color:var(--found)">MISSING</span>'
       +'<div><div>Email reminder the day before a booking</div>'
       +'<div style="font-size:.85rem">Agreed in the job. Nothing in this database sends it - no scheduled job, and no record of a single send.</div></div>'
       +'</div>'
-      +'<div class="mkt-record-row" style="grid-template-columns:6rem 1fr;color:#E8A030">'
-      +'<span class="mkt-record-label" style="color:#E8A030">ADDED</span>'
+      +'<div class="mkt-record-row" style="grid-template-columns:6rem 1fr;color:var(--extra)">'
+      +'<span class="mkt-record-label" style="color:var(--extra)">ADDED</span>'
       +'<div><div>An analytics table nobody asked for</div>'
       +'<div style="font-size:.85rem">The AI created it. Empty, harmless, and not part of the job - you are telling the client before they find it</div></div>'
       +'</div>'
       +'<div class="mkt-record-row" style="grid-template-columns:6rem 1fr">'
-      +'<span class="mkt-record-label" style="color:#FF4D3D">DELETED</span>'
+      +'<span class="mkt-record-label" style="color:var(--found)">DELETED</span>'
       +'<div><div>Nothing was deleted</div>'
       +'<div style="font-size:.85rem;color:var(--ink-soft)">Nothing is missing between the picture taken when the job started and the picture taken now. Proof - 0 removals between 2 pictures, 31 days apart</div></div>'
       +'</div>'
@@ -466,7 +465,6 @@
       +'<p class="mkt-desc mkt-subline">GuardOps never blocks a publish, never writes code, never marks its own homework, and never holds your client\'s data. It reads, it compares, it reports.</p>'
       +'</div>'
       +'<div class="mkt-section">'
-      +'<p class="mkt-close">Prove your first project free and hand the report over with the invoice.</p>'
       +'<a href="/start.html" class="mkt-cta">Get started</a>'
       +'</div>'
       +'<footer class="mkt-footer">'
