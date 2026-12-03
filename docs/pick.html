@@ -7,12 +7,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <style>
+:root{
+  --bg:#0A0A0C;--ink:#EAF3FF;--ink-soft:rgba(143,166,192,.75);
+  --rule:rgba(143,166,192,.14);--link:#6E9BD6;--found:rgb(255,77,61);
+}
+nav.mkt-bar{border-bottom:1px solid var(--rule);padding:18px clamp(1rem,3.5vw,2rem)}
+.mkt-brand{text-decoration:none}
+.mkt-wordmark{font-size:19px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
 body{margin:0;background:#0A0A0C;color:#EAF3FF;font-family:'Jost',system-ui,sans-serif;font-weight:300;-webkit-font-smoothing:antialiased}
 a{color:#6E9BD6;text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
 .seal svg path{stroke:rgba(143,166,192,.55);transition:stroke .3s ease}
 .seal:hover svg path{stroke:#EAF3FF}
-.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:#FF4D3D;border-radius:50%;transform:translate(-50%,-50%)}
+.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:var(--found);border-radius:50%;transform:translate(-50%,-50%)}
 .label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
 .body{font-size:1.125rem;font-weight:300;line-height:1.75;color:rgba(234,243,255,.82)}
 .head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
@@ -26,30 +33,19 @@ a:hover{color:#EAF3FF}
 .radio-row:hover{border-color:rgba(110,155,214,.4)}
 .radio-row:has(input:checked){border-color:rgba(110,155,214,.65)}
 .radio-row input[type="radio"]{accent-color:#6E9BD6;margin-top:0.35rem;flex:0 0 auto}
-*:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
+*:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:480px){.header-nav{flex-direction:column;align-items:flex-start;gap:1rem}}
 </style>
 </head>
 <body>
 
 <div style="display:flex;flex-direction:column">
 
-  <div style="padding:4rem 3rem 0">
-    <div class="header-nav" style="max-width:46rem;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem 2rem">
-      <a href="/" class="seal" style="display:flex;align-items:center;gap:1rem;color:#EAF3FF">
-        <svg width="62" height="62" viewBox="0 0 132 132" role="img" aria-label="GuardOps" style="flex:0 0 auto">
-          <path d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"></path>
-          <rect x="52" y="50" width="28" height="28" fill="#FF4D3D"></rect>
-        </svg>
-        <span style="font-size:2.5rem;font-weight:400;letter-spacing:-0.005em;line-height:1;white-space:nowrap">Guard<span style="position:relative;display:inline-block">O<span class="dot"></span></span>ps</span>
-      </a>
-      <span style="display:flex;align-items:center;gap:2rem;font-size:1.0625rem;font-weight:300;white-space:nowrap">
-        <a href="#pricing">Pricing</a>
-        <a href="/">Log in</a>
-      </span>
+  <nav class="mkt-bar">
+    <div style="max-width:46rem;margin:0 auto;display:flex;align-items:center">
+      <a class="mkt-brand" href="/"><span class="mkt-wordmark">Guard<span style="color:var(--found)">Ops</span></span></a>
     </div>
-  </div>
+  </nav>
 
   <div style="padding:3rem 3rem 2.5rem">
     <div style="max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:2rem">
