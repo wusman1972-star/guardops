@@ -18,20 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+<link rel="stylesheet" href="/app.css">
 <style>
-  :root{
-    --bg:#0A0A0C;--ink:#EAF3FF;--ink-soft:rgba(143,166,192,.75);
-    --ink-faint:rgba(143,166,192,.6);--rule:rgba(143,166,192,.14);
-    --link:#6E9BD6;--mark:#EAF3FF;
-    --paper:#0A0A0C;--card:#111116;--found:#FF4D3D;
-    --kept:#50C878;--extra:#E0A33E;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:'Jost',ui-sans-serif,sans-serif;
-    font-size:17px;font-weight:300;line-height:1.7;
-    -webkit-font-smoothing:antialiased}
-  .wrap{max-width:46rem;margin:0 auto;padding:0 clamp(1rem,3.5vw,2rem) 5rem}
 
   /* ── MARKETING PAGE ── */
   .mkt-bar{display:grid;grid-template-columns:auto auto;justify-content:space-between;
@@ -123,11 +111,6 @@
     min-height:44px}
   .si-field:focus-visible{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
   .si-field::placeholder{color:var(--ink-faint)}
-  .si-submit{display:inline-block;padding:.5rem 1.1rem;
-    border:1px solid var(--ink);border-radius:2px;background:var(--ink);
-    color:var(--paper);font-size:.88rem;font-family:'Jost',sans-serif;cursor:pointer}
-  .si-submit:hover{background:#EAF3FF;color:var(--paper)}
-  .si-submit:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .si-err{margin:.6rem 0 0;font-size:.82rem;color:var(--ink-soft);min-height:1em}
 
   /* ── REPORT VIEW (signed-in) ── */
@@ -409,7 +392,7 @@
       +'<p class="mkt-desc">GuardOps reads the job your client agreed to, then reads their database itself. You get one dated page: what you delivered, what is still missing, what the AI added that nobody asked for, and what it deleted. With the proof behind every line.</p>'
       +'<p class="mkt-desc" style="font-weight:400">Hand it over with the invoice.</p>'
       +'<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.6rem;align-items:center">'
-      +'<a href="/start.html" class="si-submit" style="text-decoration:none">Prove your first project free</a>'
+      +'<a href="/start.html" class="btn" style="text-decoration:none">Prove your first project free</a>'
       +'<a href="#proof" class="mkt-cta">See a delivery proof</a>'
       +'</div>'
       +'</div>'
@@ -490,7 +473,7 @@
       +'</div>'
       +'<p class="si-ctx">'+ctx+'</p>'
       +'<div id="sform-wrap">'
-      +'<button type="button" id="ssubmit" class="si-submit">Sign in with Supabase</button>'
+      +'<button type="button" id="ssubmit" class="btn">Sign in with Supabase</button>'
       +'<p id="serr" class="si-err"></p>'
       +'</div>'
       +'<p class="si-new">First time here? <a href="start.html">Get started.</a></p>'
