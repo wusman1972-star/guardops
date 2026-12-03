@@ -23,7 +23,17 @@ if ($staged) {
     Write-Host $summary
 } else {
     $flagPath = Join-Path $RepoPath 'tools\proof_only_job.flag'
-    $proofOnly = Test-Path $flagPath
+    $proofOnly = $false
+    $dbUrl = $env:LOCK_DB_URL
+    if ($dbUrl) {
+        $q = "SELECT proof_only FROM guardops.board_item WHERE id = $BoardId"
+        try {
+            $raw = & 'C:\Users\T480\scoop\apps\postgresql\current\bin\psql.exe' $dbUrl -t -A -c $q 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                $proofOnly = ($raw | Where-Object { $_ -match '^t$' }).Count -gt 0
+            }
+        } catch {}
+    }
     if ($proofOnly) {
         Set-Content -LiteralPath $flagPath -Value '1' -Encoding ASCII
         $msg = 'PRE-REVIEW COMMIT: proof-only board ' + $BoardId + ' - nothing staged, carrying on'
