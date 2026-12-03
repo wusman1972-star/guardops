@@ -112,25 +112,12 @@
     min-height:44px}
   .si-field:focus-visible{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
   .si-field::placeholder{color:var(--ink-faint)}
-  .si-pw{position:relative;margin:0 0 .9rem}
-  .si-pw .si-field{margin:0;padding-right:3.2rem}
-  .si-reveal{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);
-    background:none;border:none;cursor:pointer;padding:.15rem .3rem;
-    color:var(--ink-soft);font-size:.75rem;font-family:'Jost',sans-serif;
-    line-height:1.4;border-radius:2px}
-  .si-reveal:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .si-submit{display:inline-block;padding:.5rem 1.1rem;
     border:1px solid var(--ink);border-radius:2px;background:var(--ink);
     color:var(--paper);font-size:.88rem;font-family:'Jost',sans-serif;cursor:pointer}
   .si-submit:hover{background:#EAF3FF;color:var(--paper)}
   .si-submit:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .si-err{margin:.6rem 0 0;font-size:.82rem;color:var(--ink-soft);min-height:1em}
-  .si-fp-wrap{margin:.7rem 0 0;font-size:.82rem}
-  .si-fp-btn{background:none;border:none;padding:0;cursor:pointer;
-    color:var(--ink-soft);font-family:'Jost',sans-serif;font-size:inherit;
-    text-decoration:underline}
-  .si-fp-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .si-fp-msg{margin:.5rem 0 0;font-size:.82rem;color:var(--ink-soft)}
 
   /* ── REPORT VIEW (signed-in) ── */
   #tech{position:absolute;left:-9999px}
@@ -379,7 +366,55 @@
     document.getElementById('gwall').innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>';
   }
 
+  function showBindResult(tok){
+    document.getElementById('gwall').innerHTML=
+      '<p class="said" style="color:var(--ink-faint)">Signing you in…</p>';
+    fetch(BASE+'/rest/v1/rpc/signin_bind',{
+      method:'POST',
+      headers:{
+        'apikey':APIKEY,
+        'Authorization':'Bearer '+tok,
+        'Content-Type':'application/json',
+        'Content-Profile':'guardops',
+        'Accept-Profile':'guardops'
+      },
+      body:'{}'
+    }).then(function(r){
+      return r.json().then(function(d){return{ok:r.ok,d:d};});
+    }).then(function(res){
+      var g=document.getElementById('gwall');
+      if(res.ok){
+        g.innerHTML=
+          '<p class="said">Customer '+esc(String(res.d))+' is linked to your sign-in.</p>'
+          +'<p class="said"><a href="/" style="color:var(--link);text-decoration:none">Continue</a></p>';
+      }else{
+        var msg=(res.d&&(res.d.message||res.d.error_description||res.d.msg))||'Sign-in could not be completed.';
+        msg=msg.replace(/^\[[^\]]+\]\s*/,'');
+        g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>';
+      }
+    }).catch(function(){
+      document.getElementById('gwall').innerHTML=
+        '<p class="said" style="color:var(--ink-faint)">Cannot reach the sign-in service. Check your connection.</p>';
+    });
+  }
+
   function showSignIn(){
+    var panelTxt={
+      brand:        'GuardOps',
+      back:         '← Back to home',
+      emailLabel:   'Email',
+      emailPh:      'your@email.com',
+      submit:       'Send the link',
+      newUser:      'First time here?',
+      newUserLink:  'Get started.',
+      sentLine1:    'The link is on its way.',
+      sentLine2:    'Open it on the computer you want to read the record on.',
+      sentAgain:    'Request another',
+      sentBack:     'Go back',
+      errNoService: 'Cannot reach the sign-in service. Check your connection.',
+      errSend:      'Could not send the link.'
+    };
+
     var jobId=qp('job');
     var ctx=jobId
       ?'Report for job '+esc(jobId)+'.'
@@ -476,68 +511,81 @@
       +'<div class="sp-row"><span class="sp-no">7</span><span class="sp-label">Removed</span><span>: nothing.</span></div>'
       +'</div>'
       +'<p class="si-ctx">'+ctx+'</p>'
+      +'<div id="sform-wrap">'
       +'<form id="sform" class="si-form">'
-      +'<label class="si-label" for="semail">Email</label>'
-      +'<input id="semail" type="email" placeholder="your@email.com" autocomplete="username" required class="si-field">'
-      +'<label class="si-label" for="spass">Password</label>'
-      +'<div class="si-pw">'
-      +'<input id="spass" type="password" placeholder="" autocomplete="current-password" required class="si-field">'
-      +'<button id="sreveal" type="button" aria-pressed="false" aria-label="Show password" class="si-reveal">Show</button>'
-      +'</div>'
-      +'<button type="submit" class="si-submit">Sign in</button>'
+      +'<label class="si-label" for="semail">'+panelTxt.emailLabel+'</label>'
+      +'<input id="semail" type="email" placeholder="'+panelTxt.emailPh+'" autocomplete="email" required class="si-field">'
+      +'<button type="submit" id="ssubmit" class="si-submit">'+panelTxt.submit+'</button>'
       +'<p id="serr" class="si-err"></p>'
       +'</form>'
-      +'<p class="si-fp-wrap">'
-      +'<button id="sforgot" type="button" class="si-fp-btn">Forgot password?</button>'
-      +'</p>'
-      +'<p id="sforgot-msg" class="si-fp-msg" style="display:none">To reset your password, contact support at support@getflowops.app.</p>'
-      +'<p class="si-new">First time here? <a href="start.html">Get started.</a></p>'
+      +'</div>'
+      +'<p class="si-new">'+panelTxt.newUser+' <a href="start.html">'+panelTxt.newUserLink+'</a></p>'
       +'</div>';
 
-    document.getElementById('sreveal').addEventListener('click',function(){
-      var inp=document.getElementById('spass');
-      var showing=this.getAttribute('aria-pressed')==='true';
-      inp.type=showing?'password':'text';
-      this.setAttribute('aria-pressed',showing?'false':'true');
-      this.textContent=showing?'Show':'Hide';
-      this.setAttribute('aria-label',showing?'Show password':'Hide password');
-    });
-
-    document.getElementById('sforgot').addEventListener('click',function(){
-      document.getElementById('sforgot-msg').style.display='block';
-      this.style.display='none';
-    });
-
-    document.getElementById('sform').addEventListener('submit',function(e){
-      e.preventDefault();
-      var email=document.getElementById('semail').value;
-      var pass=document.getElementById('spass').value;
-      document.getElementById('serr').textContent='';
-      fetch(BASE+'/auth/v1/token?grant_type=password',{
-        method:'POST',
-        headers:{'apikey':APIKEY,'Content-Type':'application/json'},
-        body:JSON.stringify({email:email,password:pass})
-      }).then(function(r){
-        return r.json().then(function(data){return{ok:r.ok,status:r.status,data:data};});
-      }).then(function(res){
-        if(res.ok){
-          var d=res.data;
-          if(!d.expires_at)d.expires_at=Math.floor(Date.now()/1000)+(d.expires_in||3600);
-          localStorage.setItem(SKEY,JSON.stringify(d));
-          location.reload();
-        }else{
-          var msg;
-          if(res.status>=500){
-            msg='The sign-in service is currently unavailable. Please try again later.';
-          }else{
-            msg=(res.data&&(res.data.error_description||res.data.msg))||'Wrong email or password.';
-          }
-          document.getElementById('serr').textContent=msg;
-        }
-      }).catch(function(){
-        document.getElementById('serr').textContent='Cannot reach the sign-in service. Check your connection.';
+    function showSentState(email){
+      document.getElementById('sform-wrap').innerHTML=
+        '<p class="said" style="margin-block:0 .4rem">'+panelTxt.sentLine1+'</p>'
+        +'<p class="si-ctx" style="margin-block:0 1.2rem">'+panelTxt.sentLine2+'</p>'
+        +'<p style="margin-block:0 .5rem">'
+        +'<button type="button" id="sagain" class="order" style="margin-block-start:0">'
+        +panelTxt.sentAgain+'</button></p>'
+        +'<p><a href="#" id="sback2" style="color:var(--link);font-size:.85rem;text-decoration:none">'
+        +panelTxt.sentBack+'</a></p>';
+      document.getElementById('sagain').addEventListener('click',function(){
+        document.getElementById('sform-wrap').innerHTML=
+          '<form id="sform" class="si-form">'
+          +'<label class="si-label" for="semail">'+panelTxt.emailLabel+'</label>'
+          +'<input id="semail" type="email" placeholder="'+panelTxt.emailPh
+          +'" autocomplete="email" required class="si-field" value="'+esc(email)+'">'
+          +'<button type="submit" id="ssubmit" class="si-submit">'+panelTxt.submit+'</button>'
+          +'<p id="serr" class="si-err"></p>'
+          +'</form>';
+        wireForm();
       });
-    });
+      document.getElementById('sback2').addEventListener('click',function(e){
+        e.preventDefault();
+        document.getElementById('sform-wrap').innerHTML=
+          '<form id="sform" class="si-form">'
+          +'<label class="si-label" for="semail">'+panelTxt.emailLabel+'</label>'
+          +'<input id="semail" type="email" placeholder="'+panelTxt.emailPh
+          +'" autocomplete="email" required class="si-field">'
+          +'<button type="submit" id="ssubmit" class="si-submit">'+panelTxt.submit+'</button>'
+          +'<p id="serr" class="si-err"></p>'
+          +'</form>';
+        wireForm();
+      });
+    }
+
+    function wireForm(){
+      document.getElementById('sform').addEventListener('submit',function(e){
+        e.preventDefault();
+        var email=document.getElementById('semail').value;
+        var btn=document.getElementById('ssubmit');
+        document.getElementById('serr').textContent='';
+        btn.disabled=true;
+        fetch(BASE+'/auth/v1/otp',{
+          method:'POST',
+          headers:{'apikey':APIKEY,'Content-Type':'application/json'},
+          body:JSON.stringify({email:email,create_user:false,
+            options:{emailRedirectTo:location.origin+'/'}})
+        }).then(function(r){
+          btn.disabled=false;
+          if(r.status===200||r.status===204){
+            showSentState(email);
+          }else{
+            return r.json().then(function(d){
+              document.getElementById('serr').textContent=
+                (d&&(d.error_description||d.msg||d.message))||panelTxt.errSend;
+            });
+          }
+        }).catch(function(){
+          btn.disabled=false;
+          document.getElementById('serr').textContent=panelTxt.errNoService;
+        });
+      });
+    }
+
+    wireForm();
 
     document.querySelectorAll('.mkt-login-link').forEach(function(a){
       a.addEventListener('click',function(e){
@@ -577,11 +625,31 @@
     document.getElementById('gretry').addEventListener('click',loadReport);
   }
 
+  var justLinked=false;
+  (function(){
+    var h=location.hash;
+    if(!h||h.indexOf('access_token=')===-1)return;
+    var p=new URLSearchParams(h.slice(1));
+    var at=p.get('access_token');
+    if(!at)return;
+    justLinked=true;
+    var ei=parseInt(p.get('expires_in')||'3600',10);
+    localStorage.setItem(SKEY,JSON.stringify({
+      access_token:at,
+      refresh_token:p.get('refresh_token')||'',
+      expires_at:Math.floor(Date.now()/1000)+ei,
+      expires_in:ei,
+      token_type:p.get('token_type')||'bearer'
+    }));
+    history.replaceState(null,'',location.pathname+location.search);
+  }());
+
   var customer=qp('customer');
   var job=qp('job');
   var tok=session();
 
   if(!tok){showSignIn();return;}
+  if(justLinked){showBindResult(tok);return;}
   if(!customer||!job){wall('No customer or job in the URL.');return;}
 
   injectSwitch();
