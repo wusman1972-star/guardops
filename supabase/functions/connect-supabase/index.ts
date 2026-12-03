@@ -554,10 +554,38 @@ Deno.serve(async (req) => {
       ]);
     }
 
+    // Fetch the single member's email when the org has exactly one member. Non-fatal.
+    let memberEmail: string | null = null;
+    {
+      const ctrl = new AbortController();
+      const tId  = setTimeout(() => ctrl.abort(), 10_000);
+      try {
+        const got = await fetch(`${ORGS}/${orgs[0].id}/members`, {
+          headers: { Authorization: `Bearer ${token.access_token}` },
+          signal:  ctrl.signal,
+        });
+        if (got.ok) {
+          const list = await got.json();
+          if (Array.isArray(list) && list.length === 1) {
+            const m = list[0];
+            if (m && typeof m.email === "string" && m.email) {
+              memberEmail = m.email;
+            }
+          }
+        } else {
+          console.error("[connect-supabase] members fetch failed", got.status);
+        }
+      } catch (err) {
+        console.error("[connect-supabase] members fetch threw", err);
+      } finally {
+        clearTimeout(tId);
+      }
+    }
+
     const { error: whoErr } = await clean.rpc("signin_who", {
       p_secret_name: secretName,
       p_external_id: stableId,
-      p_email:       null,
+      p_email:       memberEmail,
       p_orgs:        orgs,
     });
     if (whoErr) {
