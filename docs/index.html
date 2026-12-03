@@ -239,6 +239,7 @@
   var APIKEY='sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var BASE='https://mfysxqhediepzohzhufp.supabase.co';
   var SKEY='sb-mfysxqhediepzohzhufp-auth-token';
+  var SIGNIN_START='https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
 
   function qp(n){return new URLSearchParams(location.search).get(n);}
 
@@ -249,6 +250,10 @@
       var s=JSON.parse(r);
       return(s&&s.access_token)||null;
     }catch(e){return null;}
+  }
+
+  function gsSignin(){
+    try{var v=localStorage.getItem('guardops_signin');return v?JSON.parse(v):null;}catch(e){return null;}
   }
 
   function esc(s){
@@ -366,55 +371,7 @@
     document.getElementById('gwall').innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>';
   }
 
-  function showBindResult(tok){
-    document.getElementById('gwall').innerHTML=
-      '<p class="said" style="color:var(--ink-faint)">Signing you in…</p>';
-    fetch(BASE+'/rest/v1/rpc/signin_bind',{
-      method:'POST',
-      headers:{
-        'apikey':APIKEY,
-        'Authorization':'Bearer '+tok,
-        'Content-Type':'application/json',
-        'Content-Profile':'guardops',
-        'Accept-Profile':'guardops'
-      },
-      body:'{}'
-    }).then(function(r){
-      return r.json().then(function(d){return{ok:r.ok,d:d};});
-    }).then(function(res){
-      var g=document.getElementById('gwall');
-      if(res.ok){
-        g.innerHTML=
-          '<p class="said">Customer '+esc(String(res.d))+' is linked to your sign-in.</p>'
-          +'<p class="said"><a href="/" style="color:var(--link);text-decoration:none">Continue</a></p>';
-      }else{
-        var msg=(res.d&&(res.d.message||res.d.error_description||res.d.msg))||'Sign-in could not be completed.';
-        msg=msg.replace(/^\[[^\]]+\]\s*/,'');
-        g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>';
-      }
-    }).catch(function(){
-      document.getElementById('gwall').innerHTML=
-        '<p class="said" style="color:var(--ink-faint)">Cannot reach the sign-in service. Check your connection.</p>';
-    });
-  }
-
   function showSignIn(){
-    var panelTxt={
-      brand:        'GuardOps',
-      back:         '← Back to home',
-      emailLabel:   'Email',
-      emailPh:      'your@email.com',
-      submit:       'Send the link',
-      newUser:      'First time here?',
-      newUserLink:  'Get started.',
-      sentLine1:    'The link is on its way.',
-      sentLine2:    'Open it on the computer you want to read the record on.',
-      sentAgain:    'Request another',
-      sentBack:     'Go back',
-      errNoService: 'Cannot reach the sign-in service. Check your connection.',
-      errSend:      'Could not send the link.'
-    };
-
     var jobId=qp('job');
     var ctx=jobId
       ?'Report for job '+esc(jobId)+'.'
@@ -446,7 +403,7 @@
       +'<div class="mkt-step">'
       +'<div class="mkt-step-left"><span class="mkt-dot"></span><span class="mkt-step-line"></span></div>'
       +'<div class="mkt-step-right"><p class="mkt-step-heading">You paste or type the plan</p>'
-      +'<p class="mkt-step-body">Paste what your AI gave you, or type it yourself in your own words. No checklist, no special format, nothing to learn.</p>'
+      +'<p class="mkt-step-body">Paste what your AI gave you, or type it yourself in your own words. One line is fine. We keep the build honest against it.</p>'
       +'</div></div>'
       +'<div class="mkt-step">'
       +'<div class="mkt-step-left"><span class="mkt-dot"></span><span class="mkt-step-line"></span></div>'
@@ -512,80 +469,16 @@
       +'</div>'
       +'<p class="si-ctx">'+ctx+'</p>'
       +'<div id="sform-wrap">'
-      +'<form id="sform" class="si-form">'
-      +'<label class="si-label" for="semail">'+panelTxt.emailLabel+'</label>'
-      +'<input id="semail" type="email" placeholder="'+panelTxt.emailPh+'" autocomplete="email" required class="si-field">'
-      +'<button type="submit" id="ssubmit" class="si-submit">'+panelTxt.submit+'</button>'
+      +'<button type="button" id="ssubmit" class="si-submit">Sign in with Supabase</button>'
       +'<p id="serr" class="si-err"></p>'
-      +'</form>'
       +'</div>'
-      +'<p class="si-new">'+panelTxt.newUser+' <a href="start.html">'+panelTxt.newUserLink+'</a></p>'
+      +'<p class="si-new">First time here? <a href="start.html">Get started.</a></p>'
       +'</div>';
 
-    function showSentState(email){
-      document.getElementById('sform-wrap').innerHTML=
-        '<p class="said" style="margin-block:0 .4rem">'+panelTxt.sentLine1+'</p>'
-        +'<p class="si-ctx" style="margin-block:0 1.2rem">'+panelTxt.sentLine2+'</p>'
-        +'<p style="margin-block:0 .5rem">'
-        +'<button type="button" id="sagain" class="order" style="margin-block-start:0">'
-        +panelTxt.sentAgain+'</button></p>'
-        +'<p><a href="#" id="sback2" style="color:var(--link);font-size:.85rem;text-decoration:none">'
-        +panelTxt.sentBack+'</a></p>';
-      document.getElementById('sagain').addEventListener('click',function(){
-        document.getElementById('sform-wrap').innerHTML=
-          '<form id="sform" class="si-form">'
-          +'<label class="si-label" for="semail">'+panelTxt.emailLabel+'</label>'
-          +'<input id="semail" type="email" placeholder="'+panelTxt.emailPh
-          +'" autocomplete="email" required class="si-field" value="'+esc(email)+'">'
-          +'<button type="submit" id="ssubmit" class="si-submit">'+panelTxt.submit+'</button>'
-          +'<p id="serr" class="si-err"></p>'
-          +'</form>';
-        wireForm();
-      });
-      document.getElementById('sback2').addEventListener('click',function(e){
-        e.preventDefault();
-        document.getElementById('sform-wrap').innerHTML=
-          '<form id="sform" class="si-form">'
-          +'<label class="si-label" for="semail">'+panelTxt.emailLabel+'</label>'
-          +'<input id="semail" type="email" placeholder="'+panelTxt.emailPh
-          +'" autocomplete="email" required class="si-field">'
-          +'<button type="submit" id="ssubmit" class="si-submit">'+panelTxt.submit+'</button>'
-          +'<p id="serr" class="si-err"></p>'
-          +'</form>';
-        wireForm();
-      });
-    }
-
-    function wireForm(){
-      document.getElementById('sform').addEventListener('submit',function(e){
-        e.preventDefault();
-        var email=document.getElementById('semail').value;
-        var btn=document.getElementById('ssubmit');
-        document.getElementById('serr').textContent='';
-        btn.disabled=true;
-        fetch(BASE+'/auth/v1/otp',{
-          method:'POST',
-          headers:{'apikey':APIKEY,'Content-Type':'application/json'},
-          body:JSON.stringify({email:email,create_user:false,
-            options:{emailRedirectTo:location.origin+'/'}})
-        }).then(function(r){
-          btn.disabled=false;
-          if(r.status===200||r.status===204){
-            showSentState(email);
-          }else{
-            return r.json().then(function(d){
-              document.getElementById('serr').textContent=
-                (d&&(d.error_description||d.msg||d.message))||panelTxt.errSend;
-            });
-          }
-        }).catch(function(){
-          btn.disabled=false;
-          document.getElementById('serr').textContent=panelTxt.errNoService;
-        });
-      });
-    }
-
-    wireForm();
+    document.getElementById('ssubmit').addEventListener('click',function(){
+      try{sessionStorage.setItem('guardops_returnTo',location.href);}catch(e){}
+      location.href=SIGNIN_START;
+    });
 
     document.querySelectorAll('.mkt-login-link').forEach(function(a){
       a.addEventListener('click',function(e){
@@ -625,51 +518,59 @@
     document.getElementById('gretry').addEventListener('click',loadReport);
   }
 
-  var justLinked=false;
-  (function(){
-    var h=location.hash;
-    if(!h||h.indexOf('access_token=')===-1)return;
-    var p=new URLSearchParams(h.slice(1));
-    var at=p.get('access_token');
-    if(!at)return;
-    justLinked=true;
-    var ei=parseInt(p.get('expires_in')||'3600',10);
-    localStorage.setItem(SKEY,JSON.stringify({
-      access_token:at,
-      refresh_token:p.get('refresh_token')||'',
-      expires_at:Math.floor(Date.now()/1000)+ei,
-      expires_in:ei,
-      token_type:p.get('token_type')||'bearer'
-    }));
-    history.replaceState(null,'',location.pathname+location.search);
-  }());
+  function wallSignIn(msg){
+    var g=document.getElementById('gwall');
+    g.innerHTML='<p class="said" style="color:var(--ink-faint)">'+esc(msg)+'</p>'
+      +'<button id="gretry" class="order" type="button" style="margin-top:.6rem">Sign in with Supabase</button>';
+    document.getElementById('gretry').addEventListener('click',function(){
+      localStorage.removeItem('guardops_signin');
+      try{sessionStorage.setItem('guardops_returnTo',location.href);}catch(e){}
+      location.href=SIGNIN_START;
+    });
+  }
 
   var customer=qp('customer');
   var job=qp('job');
   var tok=session();
+  var signin=gsSignin();
+  var pass=signin&&signin.pass||null;
 
-  if(!tok){showSignIn();return;}
-  if(justLinked){showBindResult(tok);return;}
+  if(!pass&&!tok){showSignIn();return;}
   if(!customer||!job){wall('No customer or job in the URL.');return;}
 
   injectSwitch();
 
   function loadReport(){
-    var tok=session();
-    if(!tok){showSignIn();return;}
+    var currentSignin=gsSignin();
+    var currentPass=currentSignin&&currentSignin.pass||null;
+    var currentTok=session();
+    if(!currentPass&&!currentTok){showSignIn();return;}
+
+    var hdrs={'apikey':APIKEY,'Content-Type':'application/json'};
+    var reqBody={p_customer:Number(customer),p_job_id:Number(job)};
+
+    if(currentPass){
+      reqBody.p_pass=currentPass;
+    }else{
+      hdrs['Authorization']='Bearer '+currentTok;
+    }
+
     fetch(BASE+'/rest/v1/rpc/page_for_customer',{
       method:'POST',
-      headers:{
-        'apikey':APIKEY,
-        'Authorization':'Bearer '+tok,
-        'Content-Type':'application/json'
-      },
-      body:JSON.stringify({p_customer:Number(customer),p_job_id:Number(job)})
+      headers:hdrs,
+      body:JSON.stringify(reqBody)
     }).then(function(r){
       if(!r.ok){
         if(r.status===401||r.status===403){
           localStorage.removeItem(SKEY);
+          localStorage.removeItem('guardops_signin');
           showSignIn();
+        }else if(currentPass){
+          r.json().then(function(d){
+            var msg=(d&&(d.message||d.error_description||d.msg))||'Could not load the report.';
+            msg=msg.replace(/^\[[^\]]+\]\s*/,'');
+            wallSignIn(msg);
+          }).catch(function(){wallSignIn('Could not load the report.');});
         }else{
           wallRetry('Could not load the report.');
         }
