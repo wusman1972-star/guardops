@@ -226,7 +226,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     document.getElementById('state-in').style.display = '';
     document.getElementById('nav-login').style.display = 'none';
     document.getElementById('signout-link').style.display = '';
-    if (!bySupabase && !pickerActive && !savedPick) {
+    if (!pickerActive && !savedPick) {
       document.getElementById('supabase-attach').style.display = 'flex';
     }
     if (!planLoaded) {
