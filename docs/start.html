@@ -178,7 +178,18 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
   var CONNECT_FN   = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase';
-  var sb = window.supabase.createClient(URL_, KEY_);
+  var sb;
+  try {
+    sb = window.supabase.createClient(URL_, KEY_);
+  } catch (e) {
+    document.body.style.visibility = 'visible';
+    var _errWrap = document.querySelector('.wrap.start-wrap') || document.body;
+    var _errMsg = document.createElement('p');
+    _errMsg.style.cssText = 'margin:3rem 0;font-size:1.0625rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)';
+    _errMsg.textContent = 'Sign in could not start — please try again.';
+    _errWrap.insertBefore(_errMsg, _errWrap.firstChild);
+    return;
+  }
 
   function gsSignin() {
     try { var v = localStorage.getItem('guardops_signin'); return v ? JSON.parse(v) : null; } catch(e) { return null; }
@@ -222,10 +233,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       loadPlan();
       updateButtons();
     }
-    if (savedPick) { restorePickerFromCache(); }
+    if (savedPick && !pickerActive) { restorePickerFromCache(); }
   }
 
   sb.auth.onAuthStateChange(function(event, session) {
+    if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') { return; }
     if (session) {
       var signinData = gsSignin();
       showIn(!!(signinData && signinData.ok));
