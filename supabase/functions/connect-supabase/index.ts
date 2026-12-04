@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   const leg = url.pathname.split("/").pop();
 
   // ── CORS PREFLIGHT for browser-facing API legs ─────────────────────────────
-  if (req.method === "OPTIONS" && (leg === "projects" || leg === "watch")) {
+  if (req.method === "OPTIONS" && (leg === "projects" || leg === "watch" || leg === "plan")) {
     return new Response(null, {
       status: 204,
       headers: {
@@ -307,6 +307,55 @@ Deno.serve(async (req) => {
     }
 
     return json({ ok: true, database_id: dbId, picture_id: snap.picture_id });
+  }
+
+  // ── PLAN ───────────────────────────────────────────────────────────────────
+  // Takes the pass, customer_id, database_id, and ordered item texts.
+  // Validates the pass, starts a job, and files the plan items in one call.
+  if (leg === "plan") {
+    if (req.method !== "POST") return json({ ok: false, why: "POST only" }, 405);
+
+    let body: { pass?: unknown; customer_id?: unknown; database_id?: unknown; items?: unknown };
+    try {
+      const raw = await req.json();
+      if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+        return json({ ok: false, why: "invalid body" }, 400);
+      }
+      body = raw as { pass?: unknown; customer_id?: unknown; database_id?: unknown; items?: unknown };
+    } catch { return json({ ok: false, why: "invalid body" }, 400); }
+
+    const { pass, customer_id, database_id, items } = body;
+    if (!pass || typeof pass !== "string" || pass.length < 16) {
+      return json({ ok: false, why: "missing pass" }, 400);
+    }
+    if (typeof customer_id !== "number") {
+      return json({ ok: false, why: "missing customer_id" }, 400);
+    }
+    if (typeof database_id !== "number") {
+      return json({ ok: false, why: "missing database_id" }, 400);
+    }
+    if (!Array.isArray(items) || items.length === 0 ||
+        (items as unknown[]).some((i) => typeof i !== "string")) {
+      return json({ ok: false, why: "items must be a non-empty string array" }, 400);
+    }
+
+    const { data: planData, error: planErr } = await clean.rpc("plan_lock", {
+      p_pass:         pass,
+      p_customer_id:  customer_id,
+      p_database_id:  database_id,
+      p_items:        items as string[],
+    });
+    if (planErr) {
+      console.error("[connect-supabase] plan_lock failed", planErr.message);
+      return json({ ok: false, why: "could not file the plan" });
+    }
+    if (!(planData as Record<string, unknown>)?.ok) {
+      return json({
+        ok:  false,
+        why: (planData as Record<string, unknown>)?.why ?? "plan could not be filed",
+      });
+    }
+    return json({ ok: true, ...(planData as Record<string, unknown>) });
   }
 
   // ── Credential check gates the OAuth legs ─────────────────────────────────
