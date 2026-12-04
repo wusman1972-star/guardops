@@ -233,6 +233,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       authFallback = setTimeout(showOut, 5000);
     } else if (event === 'INITIAL_SESSION' && savedPick) {
       showIn(true);
+    } else if (pickerActive && event !== 'SIGNED_OUT') {
+      /* handoff view is live - leave it standing */
     } else {
       showOut();
     }
