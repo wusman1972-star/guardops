@@ -135,10 +135,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
             <div class="plan-actions">
               <button id="add-mod" class="btn" type="button">Add a line</button>
               <button id="import-plan" class="btn" type="button">Import a plan file</button>
+              <button id="export-plan" class="btn" type="button">Export a plan</button>
               <button id="agree-plan" class="btn" type="button">Lock the plan</button>
             </div>
             <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
-            <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt.</p>
+            <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt. &mdash; <a id="download-plan" href="#" style="color:inherit;border-bottom:1px solid rgba(143,166,192,.3)">or download it as a file</a></p>
           </div>
         </div>
 
@@ -226,6 +227,10 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   function autoGrow(ta) {
     ta.style.height = 'auto';
     ta.style.height = ta.scrollHeight + 'px';
+  }
+
+  function planText() {
+    return modules.map(function(m, i) { return modNum(i) + ' ' + m.text; }).join('\n');
   }
 
   function savePlan() {
@@ -321,6 +326,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       setLocked(false);
     }
     agreeBtn.disabled = !hasModules;
+    var exportBtn = document.getElementById('export-plan');
+    if (exportBtn) exportBtn.disabled = !hasModules;
     updateSignInBtn();
   }
 
@@ -449,6 +456,57 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       renderModules();
     };
     reader.readAsText(file);
+  });
+
+  /* Export a plan: copy to clipboard */
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok ? 'Copied' : 'Could not copy');
+    } catch(e) {
+      cb('Could not copy');
+    }
+  }
+
+  document.getElementById('export-plan').addEventListener('click', function() {
+    var btn = this;
+    var text = planText();
+    function setLabel(label) {
+      btn.textContent = label;
+      setTimeout(function() { btn.textContent = 'Export a plan'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        setLabel('Copied');
+      }).catch(function() {
+        fallbackCopy(text, setLabel);
+      });
+    } else {
+      fallbackCopy(text, setLabel);
+    }
+  });
+
+  /* Download link */
+  document.getElementById('download-plan').addEventListener('click', function(e) {
+    e.preventDefault();
+    var text = planText();
+    if (!text) return;
+    var blob = new Blob([text], {type: 'text/plain'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'guardops-plan.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
   });
 
   /* Lock / unlock the plan */
