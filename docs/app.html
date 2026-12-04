@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your plan - GuardOps</title>
+<meta name="description" content="Build your plan, sign in to Supabase, and GuardOps starts watching that database. Twenty parts free.">
+<link rel="canonical" href="https://guardops.getflowops.app/app.html">
+<meta property="og:title" content="Your plan - GuardOps">
+<meta property="og:description" content="Build your plan, sign in to Supabase, and GuardOps starts watching that database. Twenty parts free.">
+<meta property="og:url" content="https://guardops.getflowops.app/app.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GuardOps">
+<meta property="og:image" content="https://guardops.getflowops.app/share.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg">
+<meta name="theme-color" content="#0A0A0C">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+<link rel="stylesheet" href="/app.css">
+<style>
+html,body{overflow-x:hidden}
+a{text-decoration:none;transition:color .2s ease}
+a:hover{color:#EAF3FF}
+.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:var(--found);border-radius:50%;transform:translate(-50%,-50%)}
+.label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
+.head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
+.rule{border-top:1px solid rgba(143,166,192,.14)}
+.pip{width:11px;height:11px;box-sizing:border-box;border-radius:50%;background:var(--found);flex:0 0 auto;margin-top:0.45rem}
+.pip.open{background:transparent;border:2px solid var(--found);width:11px;height:11px}
+.pip.green{background:var(--kept)}
+.stem{flex:1 1 auto;width:1px;background:rgba(143,166,192,.25);margin-top:0.5rem}
+.step{display:flex;flex-direction:column;gap:0.9rem;flex:1 1 auto;min-width:0}
+.waiting{opacity:.45}
+.field{font-family:inherit;font-size:1.0625rem;font-weight:300;width:100%;box-sizing:border-box;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF}
+textarea.field{line-height:1.7;resize:vertical}
+textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
+.small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
+*:focus-visible{outline:2px solid var(--found);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Plan input */
+#plan-input{max-width:none;min-height:52px;max-height:30rem;overflow-y:auto;resize:none}
+
+/* Plan heading (THE PLAN) */
+.plan-label{font-family:var(--mono);font-size:0.75rem;letter-spacing:0.22em;color:rgba(143,166,192,.55);margin:1rem 0 0.5rem;display:none}
+
+/* Module list */
+.mod-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.mod-row{background:var(--card);border-radius:2px;border:1px solid var(--rule);overflow:hidden}
+.mod-main{display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem}
+.mod-num{font-family:var(--mono);font-size:0.75rem;color:var(--ink-faint);flex:0 0 2.1rem;text-align:right;user-select:none}
+.mod-text-wrap{flex:1 1 0;min-width:0}
+.mod-text{font-family:inherit;font-size:0.9375rem;font-weight:300;width:100%;background:transparent;border:none;border-bottom:1px solid transparent;color:var(--ink);padding:0.2rem 0;line-height:1.5;outline:none;min-width:0}
+.mod-text:focus{border-bottom-color:rgba(143,166,192,.35)}
+.mod-text:disabled{cursor:default;opacity:1}
+.mod-meta{font-family:var(--mono);font-size:0.75rem;color:var(--ink-soft);display:flex;align-items:center;gap:0.55rem;flex:0 0 auto;white-space:nowrap}
+.mod-grade{font-size:0.8125rem}
+.mod-ns{color:rgba(143,166,192,.45);font-size:0.72rem}
+.grade-grey{color:rgba(143,166,192,.4)}
+.grade-kept{color:var(--kept)}
+.grade-extra{color:var(--extra)}
+.grade-found{color:var(--found)}
+.mod-ev{color:var(--ink-soft);text-decoration:none;border-bottom:1px solid var(--rule)}
+.mod-ev:hover{color:var(--ink)}
+.mod-ctrl{display:flex;align-items:center;gap:0.1rem;flex:0 0 auto}
+.mod-btn{background:transparent;border:none;color:var(--ink-faint);cursor:pointer;font-size:0.875rem;padding:0.2rem 0.3rem;border-radius:2px;line-height:1;transition:color .15s}
+.mod-btn:hover:not(:disabled){color:var(--ink)}
+.mod-btn:disabled{opacity:.2;cursor:default}
+.mod-del:hover:not(:disabled){color:var(--found)}
+.mod-holes{list-style:none;padding:0 0.6rem 0.45rem 3.3rem;margin:0;display:flex;flex-direction:column;gap:0.2rem}
+.mod-holes:empty{display:none}
+.mod-hole{font-size:0.875rem;line-height:1.55;color:var(--found)}
+.mod-hole::before{content:'↳ ';font-family:var(--mono);opacity:.7}
+
+/* Plan actions */
+.plan-actions{display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.plan-actions .btn{font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem}
+
+/* Lock hint */
+#plan-lock-hint{display:none;font-family:var(--mono);font-size:0.8rem;color:rgba(143,166,192,.5);margin-top:0.5rem}
+
+/* Mobile: hide grade label and time to prevent overflow */
+@media (max-width:540px){.mod-ns{display:none}.mod-time{display:none}}
+
+/* Drag-and-drop reorder */
+.mod-grip{display:flex;align-items:center;justify-content:center;width:16px;flex:0 0 16px;cursor:grab;color:rgba(143,166,192,.35);touch-action:none;align-self:stretch}
+.mod-grip:active{cursor:grabbing}
+.mod-grip>svg{pointer-events:none;display:block}
+.mod-row.dnd-dragging{opacity:.35}
+.mod-row.dnd-over-top{border-top:2px solid rgba(143,166,192,.55)}
+.mod-row.dnd-over-bot{border-bottom:2px solid rgba(143,166,192,.55)}
+
+</style>
+</head>
+<body>
+
+<nav class="mkt-bar">
+  <a class="mkt-brand" href="/">
+    <svg viewBox="0 0 132 132" width="62" height="62" aria-hidden="true">
+      <path class="mkt-seal-path" d="M66 10 L104 28 L104 72 Q104 104 66 122 Q28 104 28 72 L28 28 Z" fill="none" stroke-width="7"/>
+      <rect x="52" y="50" width="28" height="28" fill="var(--found)"/>
+    </svg>
+    <span class="mkt-wordmark">Guard<span class="mkt-o">O<span class="mkt-odot"></span></span>ps</span>
+  </a>
+  <div class="mkt-nav">
+    <a href="/pricing.html">Pricing</a>
+    <a href="/#login">Log in</a>
+    <a href="/start.html">Get started</a>
+  </div>
+</nav>
+
+<div class="wrap start-wrap">
+
+  <h1 style="margin:3rem 0 1.25rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Two steps, and it starts watching.</h1>
+
+  <div class="start-grid">
+    <div class="plan-col">
+
+      <div class="rule" style="padding:3rem 0">
+
+        <!-- Step 1: Your plan -->
+        <div style="display:flex;gap:1.75rem;padding-bottom:3rem">
+          <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
+            <span class="pip"></span>
+            <span class="stem"></span>
+          </div>
+          <div class="step">
+            <span class="head">Your plan</span>
+
+            <textarea id="plan-input" class="field" rows="6" aria-label="Type a line and press Enter" placeholder="Type a line and press Enter to add it."></textarea>
+
+            <p id="plan-label" class="plan-label">THE PLAN</p>
+            <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
+
+            <p id="plan-lock-hint">Plan locked. Click Change plan above to edit it.</p>
+
+            <div class="plan-actions">
+              <button id="add-mod" class="btn" type="button">Add a line</button>
+              <button id="import-plan" class="btn" type="button">Import a plan file</button>
+              <button id="export-plan" class="btn" type="button">Export a plan</button>
+              <button id="agree-plan" class="btn" type="button">Lock the plan</button>
+            </div>
+            <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
+            <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt. &mdash; <a id="download-plan" href="#" style="color:inherit;border-bottom:1px solid rgba(143,166,192,.3)">or download it as a file</a></p>
+          </div>
+        </div>
+
+        <!-- Step 2: Sign in -->
+        <div style="display:flex;gap:1.75rem">
+          <div style="display:flex;flex-direction:column;align-items:center;flex:0 0 auto">
+            <span class="pip open"></span>
+          </div>
+          <div class="step" id="step2">
+            <span class="head">Sign in with Supabase</span>
+            <div>
+              <button type="button" class="btn" id="supabase" disabled>Sign in with Supabase</button>
+              <p id="supabase-reason" class="small" style="margin-top:0.4rem">Add a line to your plan first.</p>
+            </div>
+            <div class="small">You land on Supabase's own page, pick which project to watch, and come straight back here — GuardOps never sees the Supabase password.</div>
+            <div style="border:1px solid rgba(110,155,214,.3);border-radius:2px;padding:1.1rem 1.25rem;margin-top:0.25rem">
+              <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CAN DO</div>
+              <ul style="margin:0 0 1rem;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
+                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span class="body">Reads the shape of the database — the names of tables, columns and functions, and when they changed</span></li>
+                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span class="body">Can be cut off at any time from inside Supabase, and the record leaves with you</span></li>
+              </ul>
+              <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CANNOT DO</div>
+              <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
+                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Never reads the rows inside the tables</span></li>
+                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Never writes, never changes anything, never blocks anything being built</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- /plan-col -->
+
+  </div><!-- /start-grid -->
+
+  <footer class="mkt-footer">
+    <a href="/pricing.html">Pricing</a>
+    <a href="/#login">Log in</a>
+    <a href="/start.html">Get started</a>
+    <a href="/privacy.html">Privacy policy</a>
+    <a href="/terms.html">Terms of service</a>
+    <a href="mailto:guardops@getflowops.app">guardops@getflowops.app</a>
+    <span>© 2026 GuardOps.</span>
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
+  var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
+  var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
+  var sb = window.supabase.createClient(URL_, KEY_);
+
+  var modules = [];
+  var agreed = false;
+  var signinDone = false;
+  var nextId = 0;
+
+  function newMod(text) {
+    return {id: ++nextId, text: text, grade: null, time: null, holes: [], evidence: null};
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function modNum(i) { return String(i + 1).padStart(2, '0'); }
+
+  function splitPlanInput(val) {
+    return val.split('\n')
+      .map(function(l) {
+        return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim();
+      })
+      .filter(Boolean);
+  }
+
+  function autoGrow(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+  }
+
+  function planText() {
+    return modules.map(function(m, i) { return modNum(i) + ' ' + m.text; }).join('\n');
+  }
+
+  function savePlan() {
+    try { localStorage.setItem('guardops_plan', JSON.stringify(modules.map(function(m){return m.text;}))); } catch(e){}
+  }
+
+  function loadPlan() {
+    try {
+      var s = localStorage.getItem('guardops_plan');
+      if (!s) return;
+      var lines;
+      if (s.charAt(0) === '[') {
+        try {
+          var arr = JSON.parse(s);
+          if (!Array.isArray(arr) || !arr.length) return;
+          lines = arr.map(String).filter(Boolean);
+        } catch(je) {
+          lines = s.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+        }
+      } else {
+        lines = s.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+      }
+      if (!lines.length) return;
+      modules = lines.map(function(t){ return newMod(t); });
+      renderModules();
+    } catch(e){}
+  }
+
+  function renderModules() {
+    var list = document.getElementById('module-list');
+    var lbl = document.getElementById('plan-label');
+    var html = '';
+    for (var i = 0; i < modules.length; i++) {
+      var m = modules[i];
+      var gc = m.grade === 'kept' ? ' grade-kept'
+             : m.grade === 'extra' ? ' grade-extra'
+             : m.grade === 'found' ? ' grade-found'
+             : ' grade-grey';
+      var nsSpan = m.grade ? '' : '<span class="mod-ns">not started</span>';
+      var evLink = m.evidence ? '<a class="mod-ev" href="' + esc(m.evidence) + '">See the evidence</a>' : '';
+      var holes = '';
+      if (m.holes && m.holes.length) {
+        for (var h = 0; h < m.holes.length; h++) {
+          holes += '<li class="mod-hole">' + esc(m.holes[h]) + '</li>';
+        }
+        holes = '<ul class="mod-holes">' + holes + '</ul>';
+      }
+      var da = agreed ? ' disabled' : '';
+      html += '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '">' +
+        '<div class="mod-main">' +
+          (!agreed ? '<span class="mod-grip" draggable="true" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.2" fill="currentColor"/><circle cx="7.5" cy="3" r="1.2" fill="currentColor"/><circle cx="2.5" cy="8" r="1.2" fill="currentColor"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/><circle cx="2.5" cy="13" r="1.2" fill="currentColor"/><circle cx="7.5" cy="13" r="1.2" fill="currentColor"/></svg></span>' : '') +
+          '<span class="mod-num">' + modNum(i) + '</span>' +
+          '<div class="mod-text-wrap">' +
+            '<input class="mod-text" type="text" value="' + esc(m.text) + '" aria-label="Module ' + modNum(i) + '" data-idx="' + i + '"' + da + '>' +
+          '</div>' +
+          '<div class="mod-meta">' +
+            '<span class="mod-grade' + gc + '">&#9679;</span>' +
+            nsSpan +
+            '<span class="mod-time">' + esc(m.time || '—') + '</span>' +
+            evLink +
+          '</div>' +
+          (!agreed ? '<div class="mod-ctrl">' +
+            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>' +
+            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
+            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove">&#215;</button>' +
+          '</div>' : '') +
+        '</div>' +
+        holes +
+        '</li>';
+    }
+    list.innerHTML = html;
+    if (lbl) lbl.style.display = modules.length ? 'block' : 'none';
+    updateButtons();
+    savePlan();
+  }
+
+  function setLocked(lock) {
+    var ta = document.getElementById('plan-input');
+    var addBtn = document.getElementById('add-mod');
+    var importBtn = document.getElementById('import-plan');
+    var hint = document.getElementById('plan-lock-hint');
+    ta.disabled = lock;
+    addBtn.disabled = lock;
+    importBtn.disabled = lock;
+    if (hint) hint.style.display = lock ? 'block' : 'none';
+  }
+
+  function updateButtons() {
+    var hasModules = modules.some(function(m){return m.text.trim();});
+    var agreeBtn = document.getElementById('agree-plan');
+    if (!hasModules && agreed) {
+      agreed = false;
+      agreeBtn.textContent = 'Lock the plan';
+      setLocked(false);
+    }
+    agreeBtn.disabled = !hasModules;
+    var exportBtn = document.getElementById('export-plan');
+    if (exportBtn) exportBtn.disabled = !hasModules;
+    updateSignInBtn();
+  }
+
+  function updateSignInBtn() {
+    if (signinDone) return;
+    var btn = document.getElementById('supabase');
+    var reason = document.getElementById('supabase-reason');
+    var hasModules = modules.some(function(m){return m.text.trim();});
+    if (!hasModules) {
+      btn.disabled = true;
+      btn.textContent = 'Sign in with Supabase';
+      if (reason) { reason.style.display = ''; reason.textContent = 'Add a line to your plan first.'; }
+    } else if (!agreed) {
+      btn.disabled = true;
+      btn.textContent = 'Sign in with Supabase';
+      if (reason) { reason.style.display = ''; reason.textContent = 'Lock your plan first.'; }
+    } else {
+      btn.disabled = false;
+      if (reason) reason.style.display = 'none';
+    }
+  }
+
+  /* Enter in the plan box: split on newlines, add one module per surviving line */
+  document.getElementById('plan-input').addEventListener('keydown', function(e) {
+    if (agreed) return;
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var lines = splitPlanInput(this.value);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    this.value = '';
+    autoGrow(this);
+    renderModules();
+  });
+
+  /* Paste in the plan box: split into lines, add each as a module */
+  document.getElementById('plan-input').addEventListener('paste', function(e) {
+    if (agreed) return;
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!text) return;
+    var lines = splitPlanInput(text);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    this.value = '';
+    autoGrow(this);
+    renderModules();
+  });
+
+  /* Auto-grow the plan box as the user types */
+  document.getElementById('plan-input').addEventListener('input', function() {
+    autoGrow(this);
+  });
+
+  /* Module list: clicks (up / down / remove) */
+  document.getElementById('module-list').addEventListener('click', function(e) {
+    if (agreed) return;
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var idx = parseInt(btn.dataset.idx, 10);
+    var action = btn.dataset.action;
+    if (action === 'del') {
+      modules.splice(idx, 1);
+    } else if (action === 'up' && idx > 0) {
+      var t = modules[idx]; modules[idx] = modules[idx-1]; modules[idx-1] = t;
+    } else if (action === 'dn' && idx < modules.length - 1) {
+      var t2 = modules[idx]; modules[idx] = modules[idx+1]; modules[idx+1] = t2;
+    }
+    renderModules();
+  });
+
+  /* Module list: live text edits */
+  document.getElementById('module-list').addEventListener('input', function(e) {
+    if (agreed) return;
+    var inp = e.target.closest('.mod-text');
+    if (!inp) return;
+    var idx = parseInt(inp.dataset.idx, 10);
+    if (!isNaN(idx) && modules[idx]) {
+      modules[idx].text = inp.value;
+      savePlan();
+      updateButtons();
+    }
+  });
+
+  /* Add a line: same split-and-clean as Enter */
+  document.getElementById('add-mod').addEventListener('click', function() {
+    if (agreed) return;
+    var ta = document.getElementById('plan-input');
+    var lines = splitPlanInput(ta.value);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    ta.value = '';
+    autoGrow(ta);
+    renderModules();
+  });
+
+  /* Import a plan file */
+  document.getElementById('import-plan').addEventListener('click', function() {
+    if (agreed) return;
+    document.getElementById('import-file-input').click();
+  });
+
+  document.getElementById('import-file-input').addEventListener('change', function() {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    this.value = '';
+    if (file.size > 1048576) {
+      alert('That file is over 1 MB. Please use a smaller file.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var text = ev.target.result || '';
+      var lines = text.split('\n')
+        .map(function(l) {
+          return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim();
+        })
+        .filter(Boolean);
+      if (!lines.length) {
+        alert('No usable lines found in that file.');
+        return;
+      }
+      for (var i = 0; i < lines.length; i++) {
+        modules.push(newMod(lines[i]));
+      }
+      renderModules();
+    };
+    reader.readAsText(file);
+  });
+
+  /* Export a plan: copy to clipboard */
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok ? 'Copied' : 'Could not copy');
+    } catch(e) {
+      cb('Could not copy');
+    }
+  }
+
+  document.getElementById('export-plan').addEventListener('click', function() {
+    var btn = this;
+    var text = planText();
+    function setLabel(label) {
+      btn.textContent = label;
+      setTimeout(function() { btn.textContent = 'Export a plan'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        setLabel('Copied');
+      }).catch(function() {
+        fallbackCopy(text, setLabel);
+      });
+    } else {
+      fallbackCopy(text, setLabel);
+    }
+  });
+
+  /* Download link */
+  document.getElementById('download-plan').addEventListener('click', function(e) {
+    e.preventDefault();
+    var text = planText();
+    if (!text) return;
+    var blob = new Blob([text], {type: 'text/plain'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'guardops-plan.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  /* Lock / unlock the plan */
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('#agree-plan');
+    if (!btn) return;
+    if (!agreed) {
+      var ta = document.getElementById('plan-input');
+      var val = ta.value.trim();
+      if (val) { modules.push(newMod(val)); ta.value = ''; }
+    }
+    agreed = !agreed;
+    btn.textContent = agreed ? 'Change plan' : 'Lock the plan';
+    setLocked(agreed);
+    renderModules();
+    updateSignInBtn();
+  });
+
+  /* Sign in */
+  function markStep2Done() {
+    signinDone = true;
+    var btn = document.getElementById('supabase');
+    if (btn) { btn.disabled = true; btn.textContent = 'Connected to Supabase'; }
+    var reason = document.getElementById('supabase-reason');
+    if (reason) reason.style.display = 'none';
+    var s2 = document.getElementById('step2');
+    if (!s2) return;
+    s2.classList.remove('waiting');
+    var pip = s2.parentElement && s2.parentElement.querySelector('.pip.open');
+    if (pip) pip.classList.remove('open');
+  }
+
+  document.getElementById('supabase').addEventListener('click', function() {
+    savePlan();
+    window.location.href = SIGNIN_START;
+  });
+
+  function safeReturn(u) {
+    try {
+      var x = new URL(u, location.href);
+      return (x.origin === location.origin && (x.protocol === 'https:' || x.protocol === 'http:')) ? x.href : null;
+    } catch(e) { return null; }
+  }
+
+  /* Redeem handoff code after Supabase sign-in */
+  var params = new URLSearchParams(window.location.search);
+  var rt = params.get('returnTo');
+  var rtSafe = rt ? safeReturn(rt) : null;
+  if (rtSafe) { try { sessionStorage.setItem('guardops_returnTo', rtSafe); } catch(e){} }
+  var hand = params.get('hand');
+  if (hand) {
+    history.replaceState(null, '', window.location.pathname);
+    var enc = new TextEncoder();
+    crypto.subtle.digest('SHA-256', enc.encode(hand)).then(function(buf) {
+      var hex = Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+      return sb.rpc('site_handoff_take', {p_code_hash: hex});
+    }).then(function(result) {
+      if (result.data && result.data.ok) {
+        markStep2Done();
+        try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch(e){}
+        var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
+        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
+        location.href = '/pick.html';
+      } else {
+        console.error('[guardops] handoff redemption failed', result.data && result.data.why);
+      }
+    }).catch(function(err) {
+      console.error('[guardops] handoff redemption error', err);
+    });
+  } else {
+    try {
+      var reg = JSON.parse(localStorage.getItem('guardops_registered_db') || 'null');
+      if (reg && reg.database_id && (Date.now() - reg.at) < 300000) {
+        localStorage.removeItem('guardops_registered_db');
+        markStep2Done();
+        try { localStorage.setItem('guardops_signin', JSON.stringify({ok:true,database_id:reg.database_id})); } catch(e){}
+        var gort2; try { gort2 = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
+        if (gort2) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest2 = safeReturn(gort2); if (dest2) location.href = dest2; }
+      }
+    } catch(e){}
+  }
+
+  /* ── Drag-and-drop reorder ──────────────────────────────────────────── */
+  var dndFrom = -1;
+  var dndTouch = {from:-1,startX:0,startY:0,active:false,lastTo:-1,lastAfter:false};
+
+  function rowAtY(y) {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (y >= r.top && y <= r.bottom) return rows[i];
+    }
+    return null;
+  }
+
+  function clearOverIndicators() {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('dnd-over-top','dnd-over-bot');
+  }
+
+  function clearAllDnd() {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('dnd-dragging','dnd-over-top','dnd-over-bot');
+  }
+
+  function moveMod(from, to, after) {
+    if (from === to) return;
+    var item = modules.splice(from, 1)[0];
+    var adj = from < to ? to - 1 : to;
+    var dest = after ? adj + 1 : adj;
+    dest = Math.max(0, Math.min(dest, modules.length));
+    modules.splice(dest, 0, item);
+    renderModules();
+  }
+
+  var modList = document.getElementById('module-list');
+
+  modList.addEventListener('dragstart', function(e) {
+    if (agreed) { e.preventDefault(); return; }
+    if (!e.target.closest('.mod-grip')) { e.preventDefault(); return; }
+    var row = e.target.closest('.mod-row');
+    if (!row) { e.preventDefault(); return; }
+    dndFrom = parseInt(row.dataset.idx, 10);
+    row.classList.add('dnd-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(dndFrom));
+    if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(row, 0, 0);
+  });
+
+  modList.addEventListener('dragend', function() {
+    dndFrom = -1;
+    clearAllDnd();
+  });
+
+  modList.addEventListener('dragover', function(e) {
+    if (agreed || dndFrom < 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    var row = e.target.closest('.mod-row');
+    if (!row) return;
+    clearOverIndicators();
+    var toIdx = parseInt(row.dataset.idx, 10);
+    if (toIdx === dndFrom) return;
+    var rect = row.getBoundingClientRect();
+    row.classList.add(e.clientY >= rect.top + rect.height / 2 ? 'dnd-over-bot' : 'dnd-over-top');
+  });
+
+  modList.addEventListener('dragleave', function(e) {
+    if (!modList.contains(e.relatedTarget)) clearOverIndicators();
+  });
+
+  modList.addEventListener('drop', function(e) {
+    if (agreed || dndFrom < 0) return;
+    e.preventDefault();
+    var row = e.target.closest('.mod-row');
+    if (!row) { dndFrom = -1; clearAllDnd(); return; }
+    var toIdx = parseInt(row.dataset.idx, 10);
+    var rect = row.getBoundingClientRect();
+    var after = e.clientY >= rect.top + rect.height / 2;
+    var from = dndFrom;
+    dndFrom = -1;
+    clearAllDnd();
+    moveMod(from, toIdx, after);
+  });
+
+  modList.addEventListener('touchstart', function(e) {
+    if (agreed) return;
+    if (!e.target.closest('.mod-grip')) return;
+    var row = e.target.closest('.mod-row');
+    if (!row) return;
+    var t = e.touches[0];
+    dndTouch.from = parseInt(row.dataset.idx, 10);
+    dndTouch.startX = t.clientX;
+    dndTouch.startY = t.clientY;
+    dndTouch.active = false;
+    dndTouch.lastTo = -1;
+  }, {passive: true});
+
+  modList.addEventListener('touchmove', function(e) {
+    if (agreed || dndTouch.from < 0) return;
+    var t = e.touches[0];
+    var dy = Math.abs(t.clientY - dndTouch.startY);
+    var dx = Math.abs(t.clientX - dndTouch.startX);
+    if (!dndTouch.active) {
+      if (dy < 10) return;
+      if (dx > dy) { dndTouch.from = -1; return; }
+      dndTouch.active = true;
+    }
+    e.preventDefault();
+    clearOverIndicators();
+    var fromRow = document.querySelector('#module-list .mod-row[data-idx="' + dndTouch.from + '"]');
+    if (fromRow) fromRow.classList.add('dnd-dragging');
+    var targetRow = rowAtY(t.clientY);
+    if (!targetRow) return;
+    var toIdx = parseInt(targetRow.dataset.idx, 10);
+    if (toIdx === dndTouch.from) return;
+    var rect = targetRow.getBoundingClientRect();
+    var after = t.clientY >= rect.top + rect.height / 2;
+    dndTouch.lastTo = toIdx;
+    dndTouch.lastAfter = after;
+    targetRow.classList.add(after ? 'dnd-over-bot' : 'dnd-over-top');
+  }, {passive: false});
+
+  modList.addEventListener('touchend', function() {
+    if (!dndTouch.active || dndTouch.from < 0) { dndTouch.from = -1; dndTouch.active = false; return; }
+    var from = dndTouch.from; var to = dndTouch.lastTo; var after = dndTouch.lastAfter;
+    dndTouch.from = -1; dndTouch.active = false; dndTouch.lastTo = -1;
+    clearAllDnd();
+    if (to >= 0 && to !== from) moveMod(from, to, after);
+  });
+
+  modList.addEventListener('touchcancel', function() {
+    dndTouch.from = -1; dndTouch.active = false; dndTouch.lastTo = -1;
+    clearAllDnd();
+  });
+
+  loadPlan();
+  updateButtons();
+})();
+</script>
+</body>
+</html>
