@@ -39,7 +39,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Plan input */
-#plan-input{max-width:none;min-height:52px}
+#plan-input{max-width:none;min-height:52px;max-height:30rem;overflow-y:auto;resize:none}
 
 /* Plan heading (THE PLAN) */
 .plan-label{font-family:var(--mono);font-size:0.75rem;letter-spacing:0.22em;color:rgba(143,166,192,.55);margin:1rem 0 0.5rem;display:none}
@@ -119,7 +119,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
           <div class="step">
             <span class="head">Your plan</span>
 
-            <textarea id="plan-input" class="field" aria-label="Type a line and press Enter" placeholder="Type a line and press Enter to add it."></textarea>
+            <textarea id="plan-input" class="field" rows="6" aria-label="Type a line and press Enter" placeholder="Type a line and press Enter to add it."></textarea>
 
             <p id="plan-label" class="plan-label">THE PLAN</p>
             <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
@@ -208,6 +208,19 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   }
 
   function modNum(i) { return String(i + 1).padStart(2, '0'); }
+
+  function splitPlanInput(val) {
+    return val.split('\n')
+      .map(function(l) {
+        return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim();
+      })
+      .filter(Boolean);
+  }
+
+  function autoGrow(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+  }
 
   function savePlan() {
     try { localStorage.setItem('guardops_plan', JSON.stringify(modules.map(function(m){return m.text;}))); } catch(e){}
@@ -324,15 +337,16 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     }
   }
 
-  /* Enter in the plan box: add the current line as a module immediately */
+  /* Enter in the plan box: split on newlines, add one module per surviving line */
   document.getElementById('plan-input').addEventListener('keydown', function(e) {
     if (agreed) return;
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    var val = this.value.trim();
-    if (!val) return;
-    modules.push(newMod(val));
+    var lines = splitPlanInput(this.value);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
     this.value = '';
+    autoGrow(this);
     renderModules();
   });
 
@@ -342,13 +356,17 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     e.preventDefault();
     var text = (e.clipboardData || window.clipboardData).getData('text');
     if (!text) return;
-    var lines = text.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    var lines = splitPlanInput(text);
     if (!lines.length) return;
-    for (var i = 0; i < lines.length; i++) {
-      modules.push(newMod(lines[i]));
-    }
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
     this.value = '';
+    autoGrow(this);
     renderModules();
+  });
+
+  /* Auto-grow the plan box as the user types */
+  document.getElementById('plan-input').addEventListener('input', function() {
+    autoGrow(this);
   });
 
   /* Module list: clicks (up / down / remove) */
@@ -381,13 +399,16 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     }
   });
 
-  /* Add a line */
+  /* Add a line: same split-and-clean as Enter */
   document.getElementById('add-mod').addEventListener('click', function() {
     if (agreed) return;
-    modules.push(newMod(''));
+    var ta = document.getElementById('plan-input');
+    var lines = splitPlanInput(ta.value);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    ta.value = '';
+    autoGrow(ta);
     renderModules();
-    var last = document.querySelector('#module-list .mod-row:last-child .mod-text');
-    if (last) last.focus();
   });
 
   /* Import a plan file */
