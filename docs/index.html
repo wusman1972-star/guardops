@@ -390,7 +390,7 @@
       +'<a href="#" class="mkt-pic" data-pic="3">See the before and after</a></div>'
       +'<span class="mkt-ref">4A2-117-06 / 03</span>'
       +'</div>'
-      +'<div class="mkt-pics" id="pic-3"><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>Nothing scheduled.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>Still nothing scheduled, no send recorded.</div></div></div>'
+      +'<div class="mkt-pics" id="pic-3"><p style="grid-column:1/-1;font-family:var(--mono);color:var(--found);margin:0 0 .6rem">Not in the first picture. Not in the second.</p><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>Nothing scheduled.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>Still nothing scheduled, no send recorded.</div></div></div>'
       +'<div class="mkt-record-row" style="color:var(--extra)">'
       +'<span class="mkt-record-label" style="color:var(--extra)">ADDED</span>'
       +'<div><div>An analytics table nobody asked for</div>'
@@ -440,6 +440,18 @@
       +'</div>'
       +'<p class="si-new">First time here? <a href="start.html" class="lnk">Get started.</a></p>'
       +'</div>';
+
+    document.querySelectorAll('a.mkt-pic').forEach(function(a){
+      var n=a.getAttribute('data-pic');
+      var panel=document.getElementById('pic-'+n);
+      if(!panel)return;
+      var orig=a.textContent;
+      a.addEventListener('click',function(e){
+        e.preventDefault();
+        var open=panel.classList.toggle('open');
+        a.textContent=open?'Hide the before and after':orig;
+      });
+    });
 
     document.getElementById('ssubmit').addEventListener('click',function(){
       try{sessionStorage.setItem('guardops_returnTo',location.href);}catch(e){}
@@ -565,18 +577,6 @@
       });
     }).catch(function(){wallRetry('Could not load the report.');});
   }
-
-  document.addEventListener('click',function(e){
-    var a=e.target.closest('a.mkt-pic');
-    if(!a)return;
-    e.preventDefault();
-    if(!a.dataset.orig)a.dataset.orig=a.textContent;
-    var n=a.getAttribute('data-pic');
-    var panel=document.getElementById('pic-'+n);
-    if(!panel)return;
-    var open=panel.classList.toggle('open');
-    a.textContent=open?'Hide the before and after':a.dataset.orig;
-  });
 
   loadReport();
 }());
