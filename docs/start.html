@@ -18,14 +18,57 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
+body{visibility:hidden}
 html,body{overflow-x:hidden}
 a{text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
 .field{font-family:inherit;font-size:1.0625rem;font-weight:300;width:100%;box-sizing:border-box;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF}
+textarea.field{line-height:1.7;resize:vertical}
+textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 .small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
 .rule{border-top:1px solid rgba(143,166,192,.14)}
+.pip{width:11px;height:11px;box-sizing:border-box;border-radius:50%;background:var(--found);flex:0 0 auto;margin-top:0.45rem}
+.pip.green{background:var(--kept)}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#plan-input{max-width:none;min-height:52px;max-height:30rem;overflow-y:auto;resize:none}
+.plan-label{font-family:var(--mono);font-size:0.75rem;letter-spacing:0.22em;color:rgba(143,166,192,.55);margin:1rem 0 0.5rem;display:none}
+.mod-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.mod-row{background:var(--card);border-radius:2px;border:1px solid var(--rule);overflow:hidden}
+.mod-main{display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem}
+.mod-num{font-family:var(--mono);font-size:0.75rem;color:var(--ink-faint);flex:0 0 2.1rem;text-align:right;user-select:none}
+.mod-text-wrap{flex:1 1 0;min-width:0}
+.mod-text{font-family:inherit;font-size:0.9375rem;font-weight:300;width:100%;background:transparent;border:none;border-bottom:1px solid transparent;color:var(--ink);padding:0.2rem 0;line-height:1.5;outline:none;min-width:0}
+.mod-text:focus{border-bottom-color:rgba(143,166,192,.35)}
+.mod-text:disabled{cursor:default;opacity:1}
+.mod-meta{font-family:var(--mono);font-size:0.75rem;color:var(--ink-soft);display:flex;align-items:center;gap:0.55rem;flex:0 0 auto;white-space:nowrap}
+.mod-grade{font-size:0.8125rem}
+.mod-ns{color:rgba(143,166,192,.45);font-size:0.72rem}
+.grade-grey{color:rgba(143,166,192,.4)}
+.grade-kept{color:var(--kept)}
+.grade-extra{color:var(--extra)}
+.grade-found{color:var(--found)}
+.mod-ev{color:var(--ink-soft);text-decoration:none;border-bottom:1px solid var(--rule)}
+.mod-ev:hover{color:var(--ink)}
+.mod-ctrl{display:flex;align-items:center;gap:0.1rem;flex:0 0 auto}
+.mod-btn{background:transparent;border:none;color:var(--ink-faint);cursor:pointer;font-size:0.875rem;padding:0.2rem 0.3rem;border-radius:2px;line-height:1;transition:color .15s}
+.mod-btn:hover:not(:disabled){color:var(--ink)}
+.mod-btn:disabled{opacity:.2;cursor:default}
+.mod-del:hover:not(:disabled){color:var(--found)}
+.mod-holes{list-style:none;padding:0 0.6rem 0.45rem 3.3rem;margin:0;display:flex;flex-direction:column;gap:0.2rem}
+.mod-holes:empty{display:none}
+.mod-hole{font-size:0.875rem;line-height:1.55;color:var(--found)}
+.mod-hole::before{content:'↳ ';font-family:var(--mono);opacity:.7}
+.plan-actions{display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.plan-actions .btn{font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem}
+#plan-lock-hint{display:none;font-family:var(--mono);font-size:0.8rem;color:rgba(143,166,192,.5);margin-top:0.5rem}
+@media (max-width:540px){.mod-ns{display:none}.mod-time{display:none}}
+.mod-grip{display:flex;align-items:center;justify-content:center;width:16px;flex:0 0 16px;cursor:grab;color:rgba(143,166,192,.35);touch-action:none;align-self:stretch}
+.mod-grip:active{cursor:grabbing}
+.mod-grip>svg{pointer-events:none;display:block}
+.mod-row.dnd-dragging{opacity:.35}
+.mod-row.dnd-over-top{border-top:2px solid rgba(143,166,192,.55)}
+.mod-row.dnd-over-bot{border-bottom:2px solid rgba(143,166,192,.55)}
 </style>
 </head>
 <body>
@@ -40,34 +83,75 @@ a:hover{color:#EAF3FF}
   </a>
   <div class="mkt-nav">
     <a href="/pricing.html">Pricing</a>
-    <a href="/start.html">Log in</a>
-    <a href="/start.html">Get started</a>
+    <a href="/start.html" id="nav-login">Log in</a>
+    <a href="#" id="signout-link" style="display:none">Sign out</a>
   </div>
 </nav>
 
 <div class="wrap start-wrap">
 
-  <h1 style="margin:3rem 0 1.25rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Sign in to build your plan.</h1>
+  <!-- SIGNED OUT -->
+  <div id="state-out" style="display:none">
+    <h1 style="margin:3rem 0 1.25rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Sign in to build your plan.</h1>
 
-  <div id="magic-form" style="max-width:28rem;display:flex;flex-direction:column;gap:0.75rem">
-    <input type="email" id="magic-email" class="field" placeholder="Your email address" autocomplete="email" autocapitalize="none" spellcheck="false">
-    <button type="button" id="magic-btn" class="btn" style="min-height:52px">Send me a link</button>
+    <div id="magic-form" style="max-width:28rem;display:flex;flex-direction:column;gap:0.75rem">
+      <input type="email" id="magic-email" class="field" placeholder="Your email address" autocomplete="email" autocapitalize="none" spellcheck="false">
+      <button type="button" id="magic-btn" class="btn" style="min-height:52px">Send me a link</button>
+    </div>
+    <p id="magic-msg" style="display:none;max-width:28rem;margin-top:0.75rem;font-size:1.0625rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)"></p>
+
+    <div class="rule" style="max-width:28rem;margin-top:2.5rem;padding-top:2.5rem;display:flex;flex-direction:column;gap:0.75rem">
+      <button type="button" class="btn" id="supabase-out" style="min-height:52px">Sign in with Supabase</button>
+      <div style="border:1px solid rgba(110,155,214,.3);border-radius:2px;padding:1.1rem 1.25rem">
+        <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CAN DO</div>
+        <ul style="margin:0 0 1rem;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
+          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span>Reads the shape of the database &mdash; the names of tables, columns and functions, and when they changed</span></li>
+          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span>Can be cut off at any time from inside Supabase, and the record leaves with you</span></li>
+        </ul>
+        <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CANNOT DO</div>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
+          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span>Never reads the rows inside the tables</span></li>
+          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span>Never writes, never changes anything, never blocks anything being built</span></li>
+        </ul>
+      </div>
+    </div>
   </div>
-  <p id="magic-msg" style="display:none;max-width:28rem;margin-top:0.75rem;font-size:1.0625rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)"></p>
 
-  <div class="rule" style="max-width:28rem;margin-top:2.5rem;padding-top:2.5rem;display:flex;flex-direction:column;gap:0.75rem">
-    <button type="button" class="btn" id="supabase" style="min-height:52px">Sign in with Supabase</button>
-    <p class="small" style="margin:0">Connect the database you want watched.</p>
+  <!-- SIGNED IN -->
+  <div id="state-in" style="display:none">
+    <p id="signout-err" style="display:none;font-size:0.9375rem;font-weight:300;color:rgba(234,243,255,.72);margin:1rem 0 -0.5rem">Sign out did not work &mdash; try the sign-out link again.</p>
+
+    <div style="padding:3rem 0">
+      <textarea id="plan-input" class="field" rows="6" aria-label="Type a line and press Enter" placeholder="Type a line and press Enter to add it."></textarea>
+
+      <p id="plan-label" class="plan-label">THE PLAN</p>
+      <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
+
+      <p id="plan-lock-hint">Plan locked. Click Change plan above to edit it.</p>
+
+      <div class="plan-actions">
+        <button id="add-mod" class="btn" type="button">Add a line</button>
+        <button id="import-plan" class="btn" type="button">Import a plan file</button>
+        <button id="export-plan" class="btn" type="button">Export a plan</button>
+        <button id="agree-plan" class="btn" type="button">Lock the plan</button>
+      </div>
+      <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
+      <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt. &mdash; <a id="download-plan" href="#" style="color:inherit;border-bottom:1px solid rgba(143,166,192,.3)">or download it as a file</a></p>
+
+      <div id="supabase-attach" style="display:none;margin-top:2.5rem;padding-top:2.5rem;border-top:1px solid rgba(143,166,192,.14);flex-direction:column;gap:0.75rem;max-width:28rem">
+        <button type="button" class="btn" id="supabase-in" style="min-height:52px">Sign in with Supabase</button>
+        <p class="small" style="margin:0">Connect the database you want watched.</p>
+      </div>
+    </div>
   </div>
 
   <footer class="mkt-footer">
     <a href="/pricing.html">Pricing</a>
     <a href="/start.html">Log in</a>
-    <a href="/start.html">Get started</a>
     <a href="/privacy.html">Privacy policy</a>
     <a href="/terms.html">Terms of service</a>
     <a href="mailto:guardops@getflowops.app">guardops@getflowops.app</a>
-    <span>© 2026 GuardOps.</span>
+    <span>&copy; 2026 GuardOps.</span>
   </footer>
 
 </div>
@@ -80,10 +164,70 @@ a:hover{color:#EAF3FF}
   var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
   var sb = window.supabase.createClient(URL_, KEY_);
 
+  function gsSignin() {
+    try { var v = localStorage.getItem('guardops_signin'); return v ? JSON.parse(v) : null; } catch(e) { return null; }
+  }
+
+  /* Detect magic-link return so we don't flash signed-out before SIGNED_IN fires */
+  var isAuthReturn = location.hash.indexOf('access_token=') !== -1 || location.search.indexOf('code=') !== -1;
+  var authFallback = null;
+
+  function showOut() {
+    if (authFallback) { clearTimeout(authFallback); authFallback = null; }
+    document.body.style.visibility = 'visible';
+    document.getElementById('state-out').style.display = '';
+    document.getElementById('state-in').style.display = 'none';
+    document.getElementById('nav-login').style.display = '';
+    document.getElementById('signout-link').style.display = 'none';
+  }
+
+  var planLoaded = false;
+  function showIn(bySupabase) {
+    if (authFallback) { clearTimeout(authFallback); authFallback = null; }
+    document.body.style.visibility = 'visible';
+    document.getElementById('state-out').style.display = 'none';
+    document.getElementById('state-in').style.display = '';
+    document.getElementById('nav-login').style.display = 'none';
+    document.getElementById('signout-link').style.display = '';
+    if (!bySupabase) {
+      document.getElementById('supabase-attach').style.display = 'flex';
+    }
+    if (!planLoaded) {
+      planLoaded = true;
+      loadPlan();
+      updateButtons();
+    }
+  }
+
+  sb.auth.onAuthStateChange(function(event, session) {
+    if (session) {
+      var signinData = gsSignin();
+      showIn(!!(signinData && signinData.ok));
+    } else if (event === 'INITIAL_SESSION' && isAuthReturn) {
+      /* token exchange in progress — wait up to 5 s before giving up */
+      authFallback = setTimeout(showOut, 5000);
+    } else {
+      showOut();
+    }
+  });
+
+  document.getElementById('signout-link').addEventListener('click', function(e) {
+    e.preventDefault();
+    sb.auth.signOut().then(function(result) {
+      if (result.error) {
+        var err = document.getElementById('signout-err');
+        if (err) err.style.display = '';
+      } else {
+        showOut();
+      }
+    });
+  });
+
+  /* Magic link */
   var emailEl = document.getElementById('magic-email');
-  var btnEl = document.getElementById('magic-btn');
-  var formEl = document.getElementById('magic-form');
-  var msgEl = document.getElementById('magic-msg');
+  var btnEl   = document.getElementById('magic-btn');
+  var formEl  = document.getElementById('magic-form');
+  var msgEl   = document.getElementById('magic-msg');
 
   function showMsg(text) {
     formEl.style.display = 'none';
@@ -91,15 +235,15 @@ a:hover{color:#EAF3FF}
     msgEl.style.display = '';
   }
 
-  btnEl.addEventListener('click', function () {
+  btnEl.addEventListener('click', function() {
     var email = emailEl.value.trim();
     if (!email) { emailEl.focus(); return; }
     btnEl.disabled = true;
     btnEl.textContent = 'Sending…';
     sb.auth.signInWithOtp({
       email: email,
-      options: { emailRedirectTo: 'https://guardops.getflowops.app/app.html' }
-    }).then(function (result) {
+      options: { emailRedirectTo: 'https://guardops.getflowops.app/start.html' }
+    }).then(function(result) {
       if (result.error) {
         btnEl.disabled = false;
         btnEl.textContent = 'Send me a link';
@@ -108,7 +252,7 @@ a:hover{color:#EAF3FF}
       } else {
         showMsg('Check your email — we sent a link to ' + email);
       }
-    }).catch(function () {
+    }).catch(function() {
       btnEl.disabled = false;
       btnEl.textContent = 'Send me a link';
       msgEl.textContent = 'Something went wrong. Please try again.';
@@ -116,14 +260,20 @@ a:hover{color:#EAF3FF}
     });
   });
 
-  emailEl.addEventListener('keydown', function (e) {
+  emailEl.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') btnEl.click();
   });
 
-  document.getElementById('supabase').addEventListener('click', function () {
+  document.getElementById('supabase-out').addEventListener('click', function() {
     window.location.href = SIGNIN_START;
   });
 
+  document.getElementById('supabase-in').addEventListener('click', function() {
+    savePlan();
+    window.location.href = SIGNIN_START;
+  });
+
+  /* Handoff code (connect-supabase return) */
   function safeReturn(u) {
     try {
       var x = new URL(u, location.href);
@@ -155,6 +305,390 @@ a:hover{color:#EAF3FF}
       console.error('[guardops] handoff redemption error', err);
     });
   }
+
+  /* ── Plan state (from app.html, unchanged) ── */
+  var modules = [];
+  var agreed  = false;
+  var nextId  = 0;
+
+  function newMod(text) {
+    return {id: ++nextId, text: text, grade: null, time: null, holes: [], evidence: null};
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function modNum(i) { return String(i + 1).padStart(2, '0'); }
+
+  function splitPlanInput(val) {
+    return val.split('\n')
+      .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim(); })
+      .filter(Boolean);
+  }
+
+  function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+
+  function planText() {
+    return modules.map(function(m, i) { return modNum(i) + ' ' + m.text; }).join('\n');
+  }
+
+  function savePlan() {
+    try { localStorage.setItem('guardops_plan', JSON.stringify(modules.map(function(m){return m.text;}))); } catch(e){}
+  }
+
+  function loadPlan() {
+    try {
+      var s = localStorage.getItem('guardops_plan');
+      if (!s) return;
+      var lines;
+      if (s.charAt(0) === '[') {
+        try {
+          var arr = JSON.parse(s);
+          if (!Array.isArray(arr) || !arr.length) return;
+          lines = arr.map(String).filter(Boolean);
+        } catch(je) {
+          lines = s.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+        }
+      } else {
+        lines = s.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+      }
+      if (!lines.length) return;
+      modules = lines.map(function(t){ return newMod(t); });
+      renderModules();
+    } catch(e){}
+  }
+
+  function renderModules() {
+    var list = document.getElementById('module-list');
+    var lbl  = document.getElementById('plan-label');
+    var html = '';
+    for (var i = 0; i < modules.length; i++) {
+      var m  = modules[i];
+      var gc = m.grade === 'kept' ? ' grade-kept'
+             : m.grade === 'extra' ? ' grade-extra'
+             : m.grade === 'found' ? ' grade-found'
+             : ' grade-grey';
+      var nsSpan = m.grade ? '' : '<span class="mod-ns">not started</span>';
+      var evLink = m.evidence ? '<a class="mod-ev" href="' + esc(m.evidence) + '">See the evidence</a>' : '';
+      var holes  = '';
+      if (m.holes && m.holes.length) {
+        for (var h = 0; h < m.holes.length; h++) {
+          holes += '<li class="mod-hole">' + esc(m.holes[h]) + '</li>';
+        }
+        holes = '<ul class="mod-holes">' + holes + '</ul>';
+      }
+      var da = agreed ? ' disabled' : '';
+      html += '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '">' +
+        '<div class="mod-main">' +
+          (!agreed ? '<span class="mod-grip" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.2" fill="currentColor"/><circle cx="7.5" cy="3" r="1.2" fill="currentColor"/><circle cx="2.5" cy="8" r="1.2" fill="currentColor"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/><circle cx="2.5" cy="13" r="1.2" fill="currentColor"/><circle cx="7.5" cy="13" r="1.2" fill="currentColor"/></svg></span>' : '') +
+          '<span class="mod-num">' + modNum(i) + '</span>' +
+          '<div class="mod-text-wrap">' +
+            '<input class="mod-text" type="text" value="' + esc(m.text) + '" aria-label="Module ' + modNum(i) + '" data-idx="' + i + '"' + da + '>' +
+          '</div>' +
+          '<div class="mod-meta">' +
+            '<span class="mod-grade' + gc + '">&#9679;</span>' +
+            nsSpan +
+            '<span class="mod-time">' + esc(m.time || '&mdash;') + '</span>' +
+            evLink +
+          '</div>' +
+          (!agreed ? '<div class="mod-ctrl">' +
+            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>' +
+            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
+            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove">&#215;</button>' +
+          '</div>' : '') +
+        '</div>' +
+        holes +
+        '</li>';
+    }
+    list.innerHTML = html;
+    if (lbl) lbl.style.display = modules.length ? 'block' : 'none';
+    updateButtons();
+    savePlan();
+  }
+
+  function setLocked(lock) {
+    var ta        = document.getElementById('plan-input');
+    var addBtn    = document.getElementById('add-mod');
+    var importBtn = document.getElementById('import-plan');
+    var hint      = document.getElementById('plan-lock-hint');
+    ta.disabled        = lock;
+    addBtn.disabled    = lock;
+    importBtn.disabled = lock;
+    if (hint) hint.style.display = lock ? 'block' : 'none';
+  }
+
+  function updateButtons() {
+    var hasModules = modules.some(function(m){return m.text.trim();});
+    var agreeBtn   = document.getElementById('agree-plan');
+    if (!hasModules && agreed) {
+      agreed = false;
+      agreeBtn.textContent = 'Lock the plan';
+      setLocked(false);
+    }
+    agreeBtn.disabled = !hasModules;
+    var exportBtn = document.getElementById('export-plan');
+    if (exportBtn) exportBtn.disabled = !hasModules;
+  }
+
+  document.getElementById('plan-input').addEventListener('keydown', function(e) {
+    if (agreed) return;
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var lines = splitPlanInput(this.value);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    this.value = '';
+    autoGrow(this);
+    renderModules();
+  });
+
+  document.getElementById('plan-input').addEventListener('paste', function(e) {
+    if (agreed) return;
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!text) return;
+    var lines = splitPlanInput(text);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    this.value = '';
+    autoGrow(this);
+    renderModules();
+  });
+
+  document.getElementById('plan-input').addEventListener('input', function() { autoGrow(this); });
+
+  document.getElementById('module-list').addEventListener('click', function(e) {
+    if (agreed) return;
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var idx    = parseInt(btn.dataset.idx, 10);
+    var action = btn.dataset.action;
+    if (action === 'del') {
+      modules.splice(idx, 1);
+      renderModules();
+    } else if (action === 'up' && idx > 0) {
+      var t = modules[idx]; modules[idx] = modules[idx-1]; modules[idx-1] = t;
+      var ul = document.getElementById('module-list');
+      var ur = ul.querySelectorAll('.mod-row');
+      ul.insertBefore(ur[idx], ur[idx - 1]);
+      renumberRows();
+    } else if (action === 'dn' && idx < modules.length - 1) {
+      var t2 = modules[idx]; modules[idx] = modules[idx+1]; modules[idx+1] = t2;
+      var dl = document.getElementById('module-list');
+      var dr = dl.querySelectorAll('.mod-row');
+      var ns = dr[idx + 2] || null;
+      if (ns) dl.insertBefore(dr[idx], ns); else dl.appendChild(dr[idx]);
+      renumberRows();
+    }
+  });
+
+  document.getElementById('module-list').addEventListener('input', function(e) {
+    if (agreed) return;
+    var inp = e.target.closest('.mod-text');
+    if (!inp) return;
+    var idx = parseInt(inp.dataset.idx, 10);
+    if (!isNaN(idx) && modules[idx]) { modules[idx].text = inp.value; savePlan(); updateButtons(); }
+  });
+
+  document.getElementById('add-mod').addEventListener('click', function() {
+    if (agreed) return;
+    var ta    = document.getElementById('plan-input');
+    var lines = splitPlanInput(ta.value);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    ta.value = '';
+    autoGrow(ta);
+    renderModules();
+  });
+
+  document.getElementById('import-plan').addEventListener('click', function() {
+    if (agreed) return;
+    document.getElementById('import-file-input').click();
+  });
+
+  document.getElementById('import-file-input').addEventListener('change', function() {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    this.value = '';
+    if (file.size > 1048576) { alert('That file is over 1 MB. Please use a smaller file.'); return; }
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var text  = ev.target.result || '';
+      var lines = text.split('\n')
+        .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim(); })
+        .filter(Boolean);
+      if (!lines.length) { alert('No usable lines found in that file.'); return; }
+      for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+      renderModules();
+    };
+    reader.readAsText(file);
+  });
+
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok ? 'Copied' : 'Could not copy');
+    } catch(e) { cb('Could not copy'); }
+  }
+
+  document.getElementById('export-plan').addEventListener('click', function() {
+    var btn  = this;
+    var text = planText();
+    function setLabel(label) {
+      btn.textContent = label;
+      setTimeout(function() { btn.textContent = 'Export a plan'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() { setLabel('Copied'); }).catch(function() { fallbackCopy(text, setLabel); });
+    } else {
+      fallbackCopy(text, setLabel);
+    }
+  });
+
+  document.getElementById('download-plan').addEventListener('click', function(e) {
+    e.preventDefault();
+    var text = planText();
+    if (!text) return;
+    var blob = new Blob([text], {type: 'text/plain'});
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href = url; a.download = 'guardops-plan.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('#agree-plan');
+    if (!btn) return;
+    if (!agreed) {
+      var ta  = document.getElementById('plan-input');
+      var val = ta.value.trim();
+      if (val) { modules.push(newMod(val)); ta.value = ''; }
+    }
+    agreed = !agreed;
+    btn.textContent = agreed ? 'Change plan' : 'Lock the plan';
+    setLocked(agreed);
+    renderModules();
+  });
+
+  /* ── Pointer-event reorder ── */
+  var ptrFrom = -1, ptrStartY = 0, ptrStarted = false, ptrFromRow = null;
+
+  function rowAtY(y) {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (y >= r.top && y <= r.bottom) return rows[i];
+    }
+    return null;
+  }
+
+  function clearOverIndicators() {
+    document.querySelectorAll('#module-list .mod-row').forEach(function(r) { r.classList.remove('dnd-over-top','dnd-over-bot'); });
+  }
+
+  function clearAllDnd() {
+    document.querySelectorAll('#module-list .mod-row').forEach(function(r) { r.classList.remove('dnd-dragging','dnd-over-top','dnd-over-bot'); });
+  }
+
+  function renumberRows() {
+    var list = document.getElementById('module-list');
+    var rows = list.querySelectorAll('.mod-row');
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].dataset.idx = i;
+      var numEl = rows[i].querySelector('.mod-num');
+      if (numEl) numEl.textContent = modNum(i);
+      var inp = rows[i].querySelector('.mod-text');
+      if (inp) { inp.dataset.idx = i; inp.setAttribute('aria-label', 'Module ' + modNum(i)); }
+      var upBtn  = rows[i].querySelector('[data-action="up"]');
+      var dnBtn  = rows[i].querySelector('[data-action="dn"]');
+      var delBtn = rows[i].querySelector('[data-action="del"]');
+      if (upBtn)  { upBtn.dataset.idx  = i; upBtn.disabled  = (i === 0); }
+      if (dnBtn)  { dnBtn.dataset.idx  = i; dnBtn.disabled  = (i === rows.length - 1); }
+      if (delBtn) { delBtn.dataset.idx = i; }
+    }
+    savePlan();
+  }
+
+  function moveMod(from, to, after) {
+    if (from === to) return;
+    var item = modules.splice(from, 1)[0];
+    var adj  = from < to ? to - 1 : to;
+    var dest = after ? adj + 1 : adj;
+    dest = Math.max(0, Math.min(dest, modules.length));
+    modules.splice(dest, 0, item);
+    var list = document.getElementById('module-list');
+    var rows = list.querySelectorAll('.mod-row');
+    var fr   = rows[from];
+    if (dest < from) {
+      list.insertBefore(fr, rows[dest]);
+    } else {
+      var ns2 = rows[dest + 1] || null;
+      if (ns2) list.insertBefore(fr, ns2); else list.appendChild(fr);
+    }
+    renumberRows();
+  }
+
+  var modList = document.getElementById('module-list');
+
+  modList.addEventListener('pointerdown', function(e) {
+    if (agreed) return;
+    var grip = e.target.closest('.mod-grip');
+    if (!grip) return;
+    var row = e.target.closest('.mod-row');
+    if (!row) return;
+    ptrFrom = parseInt(row.dataset.idx, 10);
+    ptrStartY = e.clientY; ptrStarted = false; ptrFromRow = row;
+    grip.setPointerCapture(e.pointerId);
+  });
+
+  modList.addEventListener('pointermove', function(e) {
+    if (agreed || ptrFrom < 0) return;
+    if (!ptrStarted) {
+      if (Math.abs(e.clientY - ptrStartY) < 5) return;
+      ptrStarted = true;
+      ptrFromRow.classList.add('dnd-dragging');
+    }
+    e.preventDefault();
+    clearOverIndicators();
+    var targetRow = rowAtY(e.clientY);
+    if (!targetRow) return;
+    var toIdx = parseInt(targetRow.dataset.idx, 10);
+    if (toIdx === ptrFrom) return;
+    var rect = targetRow.getBoundingClientRect();
+    targetRow.classList.add(e.clientY >= rect.top + rect.height / 2 ? 'dnd-over-bot' : 'dnd-over-top');
+  }, {passive: false});
+
+  modList.addEventListener('pointerup', function(e) {
+    if (ptrFrom < 0) return;
+    var from    = ptrFrom;
+    var started = ptrStarted;
+    ptrFrom = -1; ptrStarted = false; ptrFromRow = null;
+    if (started) {
+      var targetRow = rowAtY(e.clientY);
+      clearAllDnd();
+      if (targetRow) {
+        var toIdx = parseInt(targetRow.dataset.idx, 10);
+        var rect  = targetRow.getBoundingClientRect();
+        var after = e.clientY >= rect.top + rect.height / 2;
+        if (toIdx !== from) moveMod(from, toIdx, after);
+      }
+    } else {
+      clearAllDnd();
+    }
+  });
+
+  modList.addEventListener('pointercancel', function() {
+    ptrFrom = -1; ptrStarted = false; ptrFromRow = null;
+    clearAllDnd();
+  });
+
 })();
 </script>
 </body>
