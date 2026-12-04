@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Get started with GuardOps - two steps to start watching</title>
-<meta name="description" content="Build your plan, sign in to Supabase, and GuardOps starts watching that database. Twenty parts free.">
+<title>Sign in - GuardOps</title>
+<meta name="description" content="Sign in to GuardOps to build your plan and start watching your database.">
 <link rel="canonical" href="https://guardops.getflowops.app/start.html">
-<meta property="og:title" content="Get started with GuardOps - two steps to start watching">
-<meta property="og:description" content="Build your plan, sign in to Supabase, and GuardOps starts watching that database. Twenty parts free.">
+<meta property="og:title" content="Sign in - GuardOps">
+<meta property="og:description" content="Sign in to GuardOps to build your plan and start watching your database.">
 <meta property="og:url" content="https://guardops.getflowops.app/start.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GuardOps">
@@ -21,23 +21,11 @@
 html,body{overflow-x:hidden}
 a{text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
-.dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:var(--found);border-radius:50%;transform:translate(-50%,-50%)}
-.label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
-.head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
-.rule{border-top:1px solid rgba(143,166,192,.14)}
-.pip{width:11px;height:11px;box-sizing:border-box;border-radius:50%;background:var(--found);flex:0 0 auto;margin-top:0.45rem}
-.pip.open{background:transparent;border:2px solid var(--found);width:11px;height:11px}
-.pip.green{background:var(--kept)}
-.stem{flex:1 1 auto;width:1px;background:rgba(143,166,192,.25);margin-top:0.5rem}
-.step{display:flex;flex-direction:column;gap:0.9rem;flex:1 1 auto;min-width:0}
-.waiting{opacity:.45}
 .field{font-family:inherit;font-size:1.0625rem;font-weight:300;width:100%;box-sizing:border-box;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF}
-textarea.field{line-height:1.7;resize:vertical}
-textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 .small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
+.rule{border-top:1px solid rgba(143,166,192,.14)}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-
 </style>
 </head>
 <body>
@@ -52,30 +40,29 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   </a>
   <div class="mkt-nav">
     <a href="/pricing.html">Pricing</a>
-    <a href="/#login">Log in</a>
+    <a href="/start.html">Log in</a>
     <a href="/start.html">Get started</a>
   </div>
 </nav>
 
 <div class="wrap start-wrap">
 
-  <h1 style="margin:3rem 0 1.25rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Two steps, and it starts watching.</h1>
+  <h1 style="margin:3rem 0 1.25rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Sign in to build your plan.</h1>
 
-  <div class="start-grid">
-    <div class="plan-col">
+  <div id="magic-form" style="max-width:28rem;display:flex;flex-direction:column;gap:0.75rem">
+    <input type="email" id="magic-email" class="field" placeholder="Your email address" autocomplete="email" autocapitalize="none" spellcheck="false">
+    <button type="button" id="magic-btn" class="btn" style="min-height:52px">Send me a link</button>
+  </div>
+  <p id="magic-msg" style="display:none;max-width:28rem;margin-top:0.75rem;font-size:1.0625rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)"></p>
 
-      <div class="rule" style="padding:3rem 0">
-        <h2 style="margin:0 0 1rem;font-size:1.125rem;font-weight:400;line-height:1.5;color:#EAF3FF">Then go and build</h2>
-        <div class="body" style="margin:0">As work lands, GuardOps reports four things — what was built, what was promised and never built, what turned up that nobody asked for, and what was deleted — with the proof behind each.</div>
-      </div>
-
-    </div><!-- /plan-col -->
-
-  </div><!-- /start-grid -->
+  <div class="rule" style="max-width:28rem;margin-top:2.5rem;padding-top:2.5rem;display:flex;flex-direction:column;gap:0.75rem">
+    <button type="button" class="btn" id="supabase" style="min-height:52px">Sign in with Supabase</button>
+    <p class="small" style="margin:0">Connect the database you want watched.</p>
+  </div>
 
   <footer class="mkt-footer">
     <a href="/pricing.html">Pricing</a>
-    <a href="/#login">Log in</a>
+    <a href="/start.html">Log in</a>
     <a href="/start.html">Get started</a>
     <a href="/privacy.html">Privacy policy</a>
     <a href="/terms.html">Terms of service</a>
@@ -85,5 +72,56 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
+  var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
+  var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
+  var sb = window.supabase.createClient(URL_, KEY_);
+
+  var emailEl = document.getElementById('magic-email');
+  var btnEl = document.getElementById('magic-btn');
+  var formEl = document.getElementById('magic-form');
+  var msgEl = document.getElementById('magic-msg');
+
+  function showMsg(text) {
+    formEl.style.display = 'none';
+    msgEl.textContent = text;
+    msgEl.style.display = '';
+  }
+
+  btnEl.addEventListener('click', function () {
+    var email = emailEl.value.trim();
+    if (!email) { emailEl.focus(); return; }
+    btnEl.disabled = true;
+    btnEl.textContent = 'Sending…';
+    sb.auth.signInWithOtp({
+      email: email,
+      options: { emailRedirectTo: 'https://guardops.getflowops.app/app.html' }
+    }).then(function (result) {
+      if (result.error) {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Send me a link';
+        showMsg('Something went wrong: ' + result.error.message);
+      } else {
+        showMsg('Check your email — we sent a link to ' + email);
+      }
+    }).catch(function () {
+      btnEl.disabled = false;
+      btnEl.textContent = 'Send me a link';
+      showMsg('Something went wrong. Please try again.');
+    });
+  });
+
+  emailEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') btnEl.click();
+  });
+
+  document.getElementById('supabase').addEventListener('click', function () {
+    window.location.href = SIGNIN_START;
+  });
+})();
+</script>
 </body>
 </html>

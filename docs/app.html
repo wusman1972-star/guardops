@@ -17,6 +17,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
+<style>body{visibility:hidden}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{overflow-x:hidden}
 a{text-decoration:none;transition:color .2s ease}
@@ -104,8 +106,9 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   </a>
   <div class="mkt-nav">
     <a href="/pricing.html">Pricing</a>
-    <a href="/#login">Log in</a>
+    <a href="/start.html">Log in</a>
     <a href="/start.html">Get started</a>
+    <a href="#" id="signout-link">Sign out</a>
   </div>
 </nav>
 
@@ -180,7 +183,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   <footer class="mkt-footer">
     <a href="/pricing.html">Pricing</a>
-    <a href="/#login">Log in</a>
+    <a href="/start.html">Log in</a>
     <a href="/start.html">Get started</a>
     <a href="/privacy.html">Privacy policy</a>
     <a href="/terms.html">Terms of service</a>
@@ -190,13 +193,22 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
   var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
   var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
   var sb = window.supabase.createClient(URL_, KEY_);
+
+  /* Auth guard */
+  sb.auth.getSession().then(function (res) {
+    if (!res.data.session) { window.location.replace('/start.html'); return; }
+    document.body.style.visibility = 'visible';
+  });
+  document.getElementById('signout-link').addEventListener('click', function (e) {
+    e.preventDefault();
+    sb.auth.signOut().then(function () { window.location.href = '/'; });
+  });
 
   var modules = [];
   var agreed = false;
