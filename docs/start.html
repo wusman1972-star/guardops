@@ -38,12 +38,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* Two-column layout */
-@media (min-width:860px){.wrap.start-wrap{max-width:76rem}}
-.start-grid{display:grid;grid-template-columns:1fr}
-@media (min-width:860px){.start-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4rem}}
-.plan-col,.report-col{min-width:0}
-
 /* Plan input */
 #plan-input{max-width:none;min-height:52px}
 
@@ -88,17 +82,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 /* Mobile: hide grade label and time to prevent overflow */
 @media (max-width:540px){.mod-ns{display:none}.mod-time{display:none}}
 
-/* Proof panel */
-.proof-panel{padding:0}
-@media (min-width:860px){.proof-panel{padding-top:3rem}}
-.proof-lines{list-style:none;padding:0;margin:0 0 0.75rem;display:flex;flex-direction:column;gap:0.9rem}
-.proof-line{display:flex;align-items:flex-start;gap:0.75rem}
-.proof-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;margin-top:0.52rem}
-.proof-dot.kept{background:var(--kept)}
-.proof-dot.extra{background:var(--extra)}
-.proof-dot.unfound{background:var(--found)}
-.proof-dot.gone{background:rgba(143,166,192,.35)}
-.proof-text{font-size:0.9375rem;font-weight:300;line-height:1.55;color:rgba(234,243,255,.82)}
 </style>
 </head>
 <body>
@@ -188,31 +171,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       </div>
 
     </div><!-- /plan-col -->
-
-    <div class="report-col">
-      <div class="proof-panel">
-        <div class="label" style="margin-bottom:1.25rem">WHAT COMES BACK</div>
-        <ul class="proof-lines">
-          <li class="proof-line">
-            <span class="proof-dot kept"></span>
-            <span class="proof-text">Built as planned</span>
-          </li>
-          <li class="proof-line">
-            <span class="proof-dot extra"></span>
-            <span class="proof-text">Promised, never built</span>
-          </li>
-          <li class="proof-line">
-            <span class="proof-dot unfound"></span>
-            <span class="proof-text">Turned up unplanned</span>
-          </li>
-          <li class="proof-line">
-            <span class="proof-dot gone"></span>
-            <span class="proof-text">Deleted</span>
-          </li>
-        </ul>
-        <p class="small">Every finding names what it found and links the proof. No dashboard. No summaries. The fact itself.</p>
-      </div>
-    </div>
 
   </div><!-- /start-grid -->
 
