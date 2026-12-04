@@ -67,19 +67,6 @@
   /* ── SIGN-IN PANEL ── */
   .si-panel{border-top:1px solid var(--rule);padding:2.4rem 0}
 
-  .specimen{background:var(--card);border:1px solid var(--rule);
-    padding:.85rem 1rem;margin:0 0 1.4rem}
-  .sp-row{display:flex;gap:.6em;padding:.3rem 0;font-size:.9rem;
-    line-height:1.65;color:var(--ink);font-variant-numeric:tabular-nums}
-  .sp-no{width:1ch;flex-shrink:0;color:var(--ink-faint);
-    font-variant-numeric:tabular-nums}
-  .sp-found,.sp-found .sp-no{color:var(--found)}
-  .sp-found{background:rgba(255,77,61,.09);margin:0 -1rem;padding:.3rem 1rem}
-  .sp-built{background:rgba(80,200,120,.07);margin:0 -1rem;padding:.3rem 1rem}
-  .sp-label{color:var(--ink-faint);flex-shrink:0;font-size:.82rem;letter-spacing:.04em}
-  .sp-head{display:flex;justify-content:space-between;font-size:.72rem;
-    color:var(--ink-faint);letter-spacing:.05em;border-bottom:1px solid var(--rule);
-    padding-bottom:.5rem;margin-bottom:.35rem}
   .si-ctx{margin:0 0 1.5rem;font-size:.88rem;color:var(--ink-soft)}
   .si-form{max-width:24rem;background:var(--card);border:1px solid var(--rule);
     border-radius:3px;padding:1.2rem 1.2rem 1rem}
@@ -360,11 +347,6 @@
   }
 
   function showSignIn(){
-    var jobId=qp('job');
-    var ctx=jobId
-      ?'Report for job '+esc(jobId)+'.'
-      :'GuardOps records what your workers actually did and delivers the proof directly to you.';
-
     document.getElementById('gwall').innerHTML=
       '<div id="mkt-content">'
       +'<div class="mkt-section">'
@@ -462,17 +444,7 @@
       +'</div>'
       +'<div id="si-panel" class="si-panel" style="display:none">'
       +'<p style="margin:0 0 1.2rem"><a id="si-back" href="#" class="lnk">← Back to home</a></p>'
-      +'<div class="specimen" aria-hidden="true">'
-      +'<div class="sp-head"><span>orders_db</span><span>29 Nov 2026 · 31 min</span></div>'
-      +'<div class="sp-row"><span class="sp-no">1</span><span class="sp-label">Job</span><span>: Five things, from an orders table to a dashboard summary.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">2</span><span class="sp-label">Planned</span><span>: orders table, index on orders, dashboard summary, speed table, audit log.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">3</span><span class="sp-label">Evidence</span><span>: 412 queries run. 18 objects checked. Duration: 31 min.</span></div>'
-      +'<div class="sp-row sp-built"><span class="sp-no">4</span><span class="sp-label">Built</span><span>: orders table, dashboard summary, audit log.</span></div>'
-      +'<div class="sp-row sp-found"><span class="sp-no">5</span><span class="sp-label">Missing</span><span>: the index on orders, and the speed table.</span></div>'
-      +'<div class="sp-row sp-found"><span class="sp-no">6</span><span class="sp-label">Added without order</span><span>: a logging table that appeared on its own.</span></div>'
-      +'<div class="sp-row"><span class="sp-no">7</span><span class="sp-label">Removed</span><span>: nothing.</span></div>'
-      +'</div>'
-      +'<p class="si-ctx">'+ctx+'</p>'
+      +'<p class="si-ctx">Sign in to see your projects.</p>'
       +'<div id="sform-wrap">'
       +'<button type="button" id="ssubmit" class="btn">Sign in with Supabase</button>'
       +'<p id="serr" class="si-err"></p>'
