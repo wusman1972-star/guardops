@@ -229,7 +229,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (session) {
       var signinData = gsSignin();
       showIn(!!(signinData && signinData.ok));
-    } else if (event === 'INITIAL_SESSION' && (isAuthReturn || isHandReturn)) {
+    } else if (event === 'INITIAL_SESSION' && (isAuthReturn || isHandReturn) && !pickerActive) {
       authFallback = setTimeout(showOut, 5000);
     } else if (event === 'INITIAL_SESSION' && savedPick) {
       showIn(true);
@@ -248,6 +248,16 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         try { sessionStorage.removeItem('guardops_pick'); } catch(e) {}
         try { localStorage.removeItem('guardops_signin'); } catch(e) {}
         savedPick = null;
+        ++pickSeq;
+        pickerActive = false;
+        pickState = { pick: null, selectedRef: null, selectedName: null };
+        dropPickMsg();
+        if (pickRetryBtn && pickRetryBtn.parentNode) pickRetryBtn.parentNode.removeChild(pickRetryBtn);
+        pickRetryBtn = null;
+        var _pw2 = document.getElementById('pick-wrap');
+        if (_pw2) _pw2.style.display = 'none';
+        var _pr2 = document.getElementById('pick-rows');
+        if (_pr2) _pr2.innerHTML = '';
         showOut();
       }
     });
@@ -341,6 +351,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   /* Inline project picker (connect-supabase return) */
   var pickerActive  = false;
+  var pickSeq       = 0;
   var pickState     = { pick: null, selectedRef: null, selectedName: null };
   var pickRetryBtn  = null;
 
@@ -409,6 +420,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   }
 
   function loadPickProjects(handCode) {
+    var seq = ++pickSeq;
     fetch(CONNECT_FN + '/projects', {
       method:  'POST',
       headers: {'Content-Type': 'application/json'},
@@ -416,6 +428,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
+      if (seq !== pickSeq) return;
       if (!data.ok) {
         var why = data.why || '';
         if (why === 'too late' || why === 'no such code') {
@@ -437,6 +450,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       renderPickRows(data.projects);
     })
     .catch(function() {
+      if (seq !== pickSeq) return;
       showPickRetry(handCode, 'Could not reach GuardOps. Please try again.');
     });
   }
@@ -468,6 +482,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     } catch(e) { return null; }
   }
 
+  /* ── Plan state ── */
+  var modules = [];
+  var agreed  = false;
+  var nextId  = 0;
+
   var params = new URLSearchParams(window.location.search);
   var rt = params.get('returnTo');
   var rtSafe = rt ? safeReturn(rt) : null;
@@ -478,11 +497,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     showIn(true);
     startPicker(hand);
   }
-
-  /* ── Plan state (from app.html, unchanged) ── */
-  var modules = [];
-  var agreed  = false;
-  var nextId  = 0;
 
   function newMod(text) {
     return {id: ++nextId, text: text, grade: null, time: null, holes: [], evidence: null};
@@ -513,22 +527,25 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   function loadPlan() {
     try {
       var s = localStorage.getItem('guardops_plan');
-      if (!s) return;
-      var lines;
-      if (s.charAt(0) === '[') {
-        try {
-          var arr = JSON.parse(s);
-          if (!Array.isArray(arr) || !arr.length) return;
-          lines = arr.map(String).filter(Boolean);
-        } catch(je) {
-          lines = s.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+      if (s) {
+        var lines;
+        if (s.charAt(0) === '[') {
+          try {
+            var arr = JSON.parse(s);
+            if (Array.isArray(arr) && arr.length) {
+              lines = arr.map(String).filter(Boolean);
+            }
+          } catch(je) {
+            lines = s.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+          }
+        } else {
+          lines = s.split('\n').map(function(l){return l.trim();}).filter(Boolean);
         }
-      } else {
-        lines = s.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+        if (lines && lines.length) {
+          modules = lines.map(function(t){ return newMod(t); });
+          renderModules();
+        }
       }
-      if (!lines.length) return;
-      modules = lines.map(function(t){ return newMod(t); });
-      renderModules();
     } catch(e){}
     try {
       var _draft = localStorage.getItem('guardops_draft');
@@ -570,7 +587,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
           '<div class="mod-meta">' +
             '<span class="mod-grade' + gc + '">&#9679;</span>' +
             nsSpan +
-            '<span class="mod-time">' + esc(m.time || '&mdash;') + '</span>' +
+            '<span class="mod-time">' + (m.time ? esc(m.time) : '&mdash;') + '</span>' +
             evLink +
           '</div>' +
           (!agreed ? '<div class="mod-ctrl">' +
