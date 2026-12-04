@@ -100,11 +100,10 @@
 <script>
 (function () {
   var PAGES = [
-    { label: '1 Front page',     path: '/index.html',       pub: 'https://guardops.getflowops.app/' },
-    { label: '2 Pricing',        path: '/pricing.html',     pub: 'https://guardops.getflowops.app/pricing.html' },
-    { label: '3 Get started',    path: '/start.html',       pub: 'https://guardops.getflowops.app/start.html' },
-    { label: '4 Log in',         path: '/index.html#login', pub: 'https://guardops.getflowops.app/#login' },
-    { label: '5 Readout',        path: '/readout/',         pub: 'https://guardops.getflowops.app/readout/' }
+    { label: '1 Front page',  path: '/index.html',   pub: 'https://guardops.getflowops.app/' },
+    { label: '2 Pricing',     path: '/pricing.html', pub: 'https://guardops.getflowops.app/pricing.html' },
+    { label: '3 Log in',      path: '/start.html',   pub: 'https://guardops.getflowops.app/start.html' },
+    { label: '4 Report',      path: '/readout/',     pub: 'https://guardops.getflowops.app/readout/' }
   ];
 
   var cb = Date.now();
@@ -153,11 +152,15 @@
   }
 
   function switchTo(i) {
-    document.getElementById('panel-' + cur).classList.remove('active');
+    var prev = document.getElementById('panel-' + cur);
+    prev.classList.remove('active');
+    prev.style.display = 'none';
     document.getElementById('tab-' + cur).classList.remove('active');
     document.getElementById('tab-' + cur).setAttribute('aria-selected', 'false');
     cur = i;
-    document.getElementById('panel-' + cur).classList.add('active');
+    var next = document.getElementById('panel-' + cur);
+    next.classList.add('active');
+    next.style.display = 'block';
     document.getElementById('tab-' + cur).classList.add('active');
     document.getElementById('tab-' + cur).setAttribute('aria-selected', 'true');
     document.getElementById('btn-prev').disabled = cur === 0;
@@ -182,6 +185,7 @@
     var panel = document.createElement('div');
     panel.id = 'panel-' + i;
     panel.className = 'all-panel' + (i === 0 ? ' active' : '');
+    panel.style.display = i === 0 ? 'block' : 'none';
     panel.setAttribute('role', 'tabpanel');
 
     var info = document.createElement('div');
