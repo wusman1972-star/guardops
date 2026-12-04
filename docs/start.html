@@ -498,22 +498,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   document.getElementById('supabase').addEventListener('click', function() {
     savePlan();
-    var reason = document.getElementById('supabase-reason');
-    fetch(SIGNIN_START, {redirect: 'manual'})
-      .then(function(resp) {
-        if (resp.type === 'opaqueredirect' || resp.ok) {
-          window.location.href = SIGNIN_START;
-        } else {
-          return resp.text().then(function(txt) {
-            if (reason) { reason.style.display = ''; reason.textContent = 'Could not start sign-in (' + resp.status + ')' + (txt ? ': ' + txt.slice(0, 160) : '.'); }
-          }).catch(function() {
-            if (reason) { reason.style.display = ''; reason.textContent = 'Could not start sign-in (' + resp.status + ').'; }
-          });
-        }
-      })
-      .catch(function() {
-        window.location.href = SIGNIN_START;
-      });
+    window.location.href = SIGNIN_START;
   });
 
   function safeReturn(u) {
