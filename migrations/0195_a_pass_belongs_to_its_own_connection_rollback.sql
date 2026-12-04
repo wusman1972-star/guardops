@@ -1,5 +1,13 @@
 -- Rollback for 0195: restore functions to their 0194 state and drop connected_account_id from report_pass.
 
+-- Step 1: expire passes whose issuing connection is no longer ACTIVE before the
+-- older function (which cannot see connected_account_id) is restored.
+UPDATE guardops.report_pass rp
+   SET expires_at = clock_timestamp()
+  FROM guardops.connected_account ca
+ WHERE rp.connected_account_id = ca.id
+   AND ca.status <> 'ACTIVE';
+
 CREATE OR REPLACE FUNCTION guardops.site_handoff_take(p_code_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql

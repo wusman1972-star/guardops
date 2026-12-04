@@ -6,7 +6,7 @@
 --         refuse unless that exact row is ACTIVE; NULL passes keep the 0194 guard.
 
 ALTER TABLE guardops.report_pass
-  ADD COLUMN connected_account_id bigint
+  ADD COLUMN IF NOT EXISTS connected_account_id bigint
     REFERENCES guardops.connected_account(id);
 
 CREATE OR REPLACE FUNCTION guardops.site_handoff_take(p_code_hash text)
@@ -124,9 +124,10 @@ BEGIN
 
       SELECT pass INTO v_pass
         FROM guardops.report_pass
-       WHERE customer_id = v_ca.customer_id
-         AND account_id  = v_ca.account_id
-         AND expires_at  > clock_timestamp()
+       WHERE customer_id          = v_ca.customer_id
+         AND account_id           = v_ca.account_id
+         AND connected_account_id = v_hand.connected_account_id
+         AND expires_at           > clock_timestamp()
        ORDER BY expires_at DESC
        LIMIT 1;
 
