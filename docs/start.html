@@ -41,13 +41,6 @@ textarea.field{line-height:1.7;resize:vertical}
 @media (min-width:820px){.start-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4rem}}
 .plan-col,.report-col{min-width:0}
 
-/* Source chooser */
-.src-row{display:flex;gap:0.5rem;flex-wrap:wrap}
-.src-btn{background:transparent;border:1px solid var(--rule);border-radius:2px;color:var(--ink-faint);cursor:pointer;font-family:inherit;font-size:0.8125rem;font-weight:400;letter-spacing:0.14em;padding:0.35rem 0.85rem;transition:border-color .2s,color .2s}
-.src-btn:hover{border-color:rgba(143,166,192,.35);color:var(--ink-soft)}
-.src-btn.active{border-color:rgba(143,166,192,.5);color:var(--ink)}
-.src-hint{font-size:0.875rem;font-weight:300;color:var(--ink-faint);margin:0.25rem 0 0;line-height:1.55}
-
 /* Plan input */
 #plan-input{max-width:none;min-height:110px}
 
@@ -115,13 +108,6 @@ textarea.field{line-height:1.7;resize:vertical}
           </div>
           <div class="step">
             <span class="head">Your plan</span>
-
-            <div class="src-row" id="src-row" role="group" aria-label="Plan source">
-              <button class="src-btn" data-src="cc" type="button" aria-pressed="false">Claude Code</button>
-              <button class="src-btn" data-src="dv" type="button" aria-pressed="false">Devin</button>
-              <button class="src-btn active" data-src="re" type="button" aria-pressed="true">Replit or anything else</button>
-            </div>
-            <p class="src-hint" id="src-hint">Paste the plan. Replit has no way to hand it over yet.</p>
 
             <textarea id="plan-input" class="field" aria-label="Paste your plan" placeholder="One line per module — each line becomes a numbered step."></textarea>
 
@@ -287,26 +273,6 @@ textarea.field{line-height:1.7;resize:vertical}
       btn.textContent = 'Start watching — sign in with Supabase';
     }
   }
-
-  /* Source chooser */
-  document.getElementById('src-row').addEventListener('click', function(e) {
-    var btn = e.target.closest('.src-btn');
-    if (!btn) return;
-    var src = btn.dataset.src;
-    document.querySelectorAll('.src-btn').forEach(function(b){
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', 'false');
-    });
-    btn.classList.add('active');
-    btn.setAttribute('aria-pressed', 'true');
-    var hints = {
-      cc: 'GuardOps reads the plan Claude Code already wrote. Nothing to copy.',
-      dv: 'GuardOps pulls the plan from your Devin session.',
-      re: 'Paste the plan. Replit has no way to hand it over yet.'
-    };
-    document.getElementById('src-hint').textContent = hints[src] || '';
-    document.getElementById('plan-input').style.display = src === 're' ? '' : 'none';
-  });
 
   /* Textarea blur: convert lines to modules */
   document.getElementById('plan-input').addEventListener('blur', function() {
