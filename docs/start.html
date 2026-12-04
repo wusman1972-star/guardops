@@ -229,11 +229,21 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (session) {
       var signinData = gsSignin();
       showIn(!!(signinData && signinData.ok));
-    } else if (event === 'INITIAL_SESSION' && (isAuthReturn || isHandReturn) && !pickerActive) {
+      return;
+    }
+    if (event === 'INITIAL_SESSION' && (isAuthReturn || isHandReturn) && !pickerActive) {
       authFallback = setTimeout(showOut, 5000);
-    } else if (event === 'INITIAL_SESSION' && savedPick) {
+      return;
+    }
+    if (event === 'INITIAL_SESSION' && savedPick) {
       showIn(true);
-    } else if (pickerActive && event !== 'SIGNED_OUT') {
+      return;
+    }
+    if (event === 'INITIAL_SESSION') {
+      var sd = gsSignin();
+      if (sd && sd.ok) { showIn(true); return; }
+    }
+    if (pickerActive && event !== 'SIGNED_OUT') {
       /* handoff view is live - leave it standing */
     } else {
       showOut();
