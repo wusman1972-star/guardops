@@ -1,10 +1,10 @@
 :root{
   --bg:#0A0A0C;--ink:#EAF3FF;--ink-soft:rgba(143,166,192,.75);
   --ink-faint:rgba(143,166,192,.6);--rule:rgba(143,166,192,.14);
-  --link:#6E9BD6;--mark:#EAF3FF;
+  --link:#EAF3FF;--mark:#EAF3FF;
   --paper:#0A0A0C;--card:#111116;--found:#FF4D3D;
   --kept:#50C878;--extra:#E0A33E;
-  --btn-edge:rgba(110,155,214,.45);
+  --btn-edge:rgba(143,166,192,.14);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
@@ -16,10 +16,10 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .btn{font-family:inherit;font-size:1.0625rem;font-weight:400;
   min-height:52px;padding:.9rem 1.5rem;border-radius:2px;
   display:inline-flex;align-items:center;justify-content:center;
-  background:transparent;color:var(--link);
+  background:transparent;color:var(--ink);
   border:1px solid var(--btn-edge);cursor:pointer;text-decoration:none;
   transition:border-color .2s ease,color .2s ease}
-.btn:hover{border-color:var(--link);color:var(--ink)}
+.btn:hover{border-color:var(--ink);color:var(--ink)}
 .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .btn:disabled{opacity:.45}
 nav.mkt-bar{display:grid;grid-template-columns:auto auto;
@@ -34,11 +34,13 @@ nav.mkt-bar{display:grid;grid-template-columns:auto auto;
   background:var(--found);position:absolute;left:50%;top:50%;
   transform:translate(-50%,-50%)}
 .mkt-nav{display:flex;gap:2rem;align-items:center}
-.mkt-nav a{color:var(--link);text-decoration:none;font-size:17px;
+.mkt-nav a{color:var(--ink-soft);text-decoration:none;font-size:17px;
   font-weight:300;white-space:nowrap}
-.mkt-nav a:hover{color:#EAF3FF}
+.mkt-nav a:hover{color:var(--ink)}
 .mkt-footer{border-top:1px solid var(--rule);padding:1.4rem 0 3rem;
   font-size:13px;color:var(--ink-faint);display:flex;gap:1.5rem;
   flex-wrap:wrap;align-items:center}
 .mkt-footer a{color:var(--ink-faint);text-decoration:none}
 .mkt-footer a:hover{color:#EAF3FF}
+a.lnk{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+a.lnk:hover{border-bottom-color:var(--ink)}

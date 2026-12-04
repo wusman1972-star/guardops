@@ -66,7 +66,7 @@
 
   /* ── SIGN-IN PANEL ── */
   .si-panel{border-top:1px solid var(--rule);padding:2.4rem 0}
-  .si-brand{font-size:17px;font-weight:400;color:var(--ink);margin:0 0 1.6rem}
+
   .specimen{background:var(--card);border:1px solid var(--rule);
     padding:.85rem 1rem;margin:0 0 1.4rem}
   .sp-row{display:flex;gap:.6em;padding:.3rem 0;font-size:.9rem;
@@ -86,8 +86,7 @@
   .si-label{display:block;font-size:.78rem;color:var(--ink-soft);
     margin:0 0 .3rem;letter-spacing:.04em}
   .si-new{margin:.9rem 0 0;font-size:.82rem;color:var(--ink-soft)}
-  .si-new a{color:var(--link);text-decoration:none}
-  .si-new a:hover{color:#EAF3FF}
+  .si-back{font-size:.85rem}
   .si-field{display:block;width:100%;padding:.55rem .75rem;margin:0 0 .7rem;
     border:1px solid var(--rule);border-radius:2px;background:var(--card);
     color:var(--ink);font-family:'Jost',sans-serif;font-size:.9rem;outline:none;
@@ -462,8 +461,7 @@
       +'</footer>'
       +'</div>'
       +'<div id="si-panel" class="si-panel" style="display:none">'
-      +'<p class="si-brand">GuardOps</p>'
-      +'<p style="margin:0 0 1.2rem"><a id="si-back" href="#" style="color:var(--link);font-size:.85rem;text-decoration:none">← Back to home</a></p>'
+      +'<p style="margin:0 0 1.2rem"><a id="si-back" href="#" class="lnk">← Back to home</a></p>'
       +'<div class="specimen" aria-hidden="true">'
       +'<div class="sp-head"><span>orders_db</span><span>29 Nov 2026 · 31 min</span></div>'
       +'<div class="sp-row"><span class="sp-no">1</span><span class="sp-label">Job</span><span>: Five things, from an orders table to a dashboard summary.</span></div>'
@@ -479,7 +477,7 @@
       +'<button type="button" id="ssubmit" class="btn">Sign in with Supabase</button>'
       +'<p id="serr" class="si-err"></p>'
       +'</div>'
-      +'<p class="si-new">First time here? <a href="start.html">Get started.</a></p>'
+      +'<p class="si-new">First time here? <a href="start.html" class="lnk">Get started.</a></p>'
       +'</div>';
 
     document.getElementById('ssubmit').addEventListener('click',function(){

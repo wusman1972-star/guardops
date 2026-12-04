@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
-a{color:#6E9BD6;text-decoration:none;transition:color .2s ease}
+a{text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
 .dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:var(--found);border-radius:50%;transform:translate(-50%,-50%)}
 .label{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;color:rgba(143,166,192,.6)}
@@ -75,11 +75,11 @@ textarea.field{min-height:150px;line-height:1.7;resize:vertical}
         <span class="pip open"></span>
       </div>
       <div class="step" id="step2">
-        <span class="head">Sign in to Supabase</span>
-        <div><button type="button" class="btn" id="supabase">Sign in to Supabase</button></div>
+        <span class="head">Sign in with Supabase</span>
+        <div><button type="button" class="btn" id="supabase">Sign in with Supabase</button></div>
         <div class="small">You land on Supabase's own page, pick which project to watch, and come straight back here — GuardOps never sees the Supabase password.</div>
         <div style="border:1px solid rgba(110,155,214,.3);border-radius:2px;padding:1.1rem 1.25rem;margin-top:0.25rem">
-          <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:#6E9BD6;margin-bottom:0.7rem">WHAT IT CAN AND CANNOT DO</div>
+          <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CAN AND CANNOT DO</div>
           <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
             <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Reads the shape of the database — the names of tables, columns and functions, and when they changed</span></li>
             <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Never reads the rows inside the tables</span></li>

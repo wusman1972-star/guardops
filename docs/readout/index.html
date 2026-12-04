@@ -67,7 +67,7 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
 
   function notConnected(){
     document.getElementById('root').innerHTML=
-      '<p class="summary">Your database is not connected yet. <a href="https://guardops.getflowops.app/start.html" style="color:#6E9BD6;text-decoration:none">Connect it here.</a></p>';
+      '<p class="summary">Your database is not connected yet. <a href="https://guardops.getflowops.app/start.html" class="lnk">Connect it here.</a></p>';
   }
 
   function makeCopyBtn(label,getText){
@@ -193,7 +193,7 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
     var connectUrl='https://guardops.getflowops.app/start.html?returnTo='+encodeURIComponent(location.href);
     document.getElementById('root').innerHTML=
       '<p class="summary">'+esc(msg)+'</p>'
-      +'<p class="summary"><a href="'+esc(connectUrl)+'" style="color:#6E9BD6;text-decoration:none">Sign in again to reload this report.</a></p>';
+      +'<p class="summary"><a href="'+esc(connectUrl)+'" class="lnk">Sign in again to reload this report.</a></p>';
   }
 
   function onNetError(){
