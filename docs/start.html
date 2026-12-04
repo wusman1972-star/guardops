@@ -141,7 +141,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
             <p id="plan-label" class="plan-label">THE PLAN</p>
             <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
-            <p id="plan-lock-hint">Once you lock it, the plan cannot be changed. That is what makes it a record.</p>
+            <p id="plan-lock-hint">Plan locked. Click Change plan above to edit it.</p>
 
             <div class="plan-actions">
               <button id="add-mod" class="btn" type="button">Add a line</button>
@@ -309,11 +309,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
             '<span class="mod-time">' + esc(m.time || '—') + '</span>' +
             evLink +
           '</div>' +
-          '<div class="mod-ctrl">' +
-            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 || agreed ? ' disabled' : '') + '>&#8593;</button>' +
-            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 || agreed ? ' disabled' : '') + '>&#8595;</button>' +
-            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove"' + da + '>&#215;</button>' +
-          '</div>' +
+          (!agreed ? '<div class="mod-ctrl">' +
+            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>' +
+            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
+            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove">&#215;</button>' +
+          '</div>' : '') +
         '</div>' +
         holes +
         '</li>';
@@ -467,14 +467,16 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   });
 
   /* Lock / unlock the plan */
-  document.getElementById('agree-plan').addEventListener('click', function() {
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('#agree-plan');
+    if (!btn) return;
     if (!agreed) {
       var ta = document.getElementById('plan-input');
       var val = ta.value.trim();
       if (val) { modules.push(newMod(val)); ta.value = ''; }
     }
     agreed = !agreed;
-    this.textContent = agreed ? 'Change plan' : 'Lock the plan';
+    btn.textContent = agreed ? 'Change plan' : 'Lock the plan';
     setLocked(agreed);
     renderModules();
     updateSignInBtn();
