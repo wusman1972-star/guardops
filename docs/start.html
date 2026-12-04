@@ -69,6 +69,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 .mod-row.dnd-dragging{opacity:.35}
 .mod-row.dnd-over-top{border-top:2px solid rgba(143,166,192,.55)}
 .mod-row.dnd-over-bot{border-bottom:2px solid rgba(143,166,192,.55)}
+.radio-row{display:flex;align-items:flex-start;gap:1rem;border:1px solid rgba(143,166,192,.2);border-radius:2px;padding:1rem 1.25rem;cursor:pointer;transition:border-color .2s ease;width:100%;max-width:28rem;box-sizing:border-box}
+.radio-row:hover{border-color:rgba(110,155,214,.4)}
+.radio-row:has(input:checked){border-color:rgba(110,155,214,.65)}
+.radio-row input[type="radio"]{accent-color:var(--ink);margin-top:0.35rem;flex:0 0 auto}
+.pick-head{font-size:1.0625rem;font-weight:400;line-height:1.5;color:#EAF3FF}
 </style>
 </head>
 <body>
@@ -142,6 +147,16 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         <button type="button" class="btn" id="supabase-in" style="min-height:52px">Sign in with Supabase</button>
         <p class="small" style="margin:0">Connect the database you want watched.</p>
       </div>
+
+      <div id="pick-wrap" style="display:none;margin-top:2.5rem;padding-top:2.5rem;border-top:1px solid rgba(143,166,192,.14);flex-direction:column;gap:0.75rem;max-width:28rem">
+        <p style="margin:0 0 1.25rem;font-size:1.3rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Which database should GuardOps watch?</p>
+        <div id="pick-rows" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+        <div style="margin:1.5rem 0 0">
+          <button type="button" class="btn" id="pick-watch" disabled style="min-height:52px">Start watching</button>
+        </div>
+        <p class="small" style="margin:0.75rem 0 0">GuardOps reads only the shape of the database &mdash; the names of tables, columns and functions, and when they change. It never reads the rows inside any table.</p>
+        <div id="pick-msg" class="small" style="display:none;color:rgba(234,243,255,.55)"></div>
+      </div>
     </div>
   </div>
 
@@ -162,6 +177,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
   var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
+  var CONNECT_FN   = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase';
   var sb = window.supabase.createClient(URL_, KEY_);
 
   function gsSignin() {
@@ -189,7 +205,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     document.getElementById('state-in').style.display = '';
     document.getElementById('nav-login').style.display = 'none';
     document.getElementById('signout-link').style.display = '';
-    if (!bySupabase) {
+    if (!bySupabase && !pickerActive) {
       document.getElementById('supabase-attach').style.display = 'flex';
     }
     if (!planLoaded) {
@@ -273,6 +289,143 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     window.location.href = SIGNIN_START;
   });
 
+  document.getElementById('pick-watch').addEventListener('click', function() {
+    if (!pickState.pick || !pickState.selectedRef) return;
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Starting…';
+    setPickInputs(true);
+    fetch(CONNECT_FN + '/watch', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({pick: pickState.pick, ref: pickState.selectedRef, name: pickState.selectedName}),
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        try { localStorage.setItem('guardops_registered_db', JSON.stringify({database_id: data.database_id, at: Date.now()})); } catch(e){}
+        var wrapEl = document.getElementById('pick-wrap');
+        if (wrapEl) wrapEl.style.display = 'none';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Start watching';
+        setPickInputs(false);
+        showPickMsg(data.why || 'Something went wrong. Please try again.');
+      }
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.textContent = 'Start watching';
+      setPickInputs(false);
+      showPickMsg('Could not reach GuardOps. Please try again.');
+    });
+  });
+
+  /* Inline project picker (connect-supabase return) */
+  var pickerActive  = false;
+  var pickState     = { pick: null, selectedRef: null, selectedName: null };
+  var pickRetryBtn  = null;
+
+  function showPickMsg(text) {
+    var el = document.getElementById('pick-msg');
+    if (el) { el.textContent = text; el.style.display = ''; }
+  }
+
+  function dropPickMsg() {
+    var el = document.getElementById('pick-msg');
+    if (el) { el.style.display = 'none'; }
+    if (pickRetryBtn) { pickRetryBtn.style.display = 'none'; }
+  }
+
+  function setPickInputs(disabled) {
+    var inputs = document.querySelectorAll('#pick-rows input[type="radio"]');
+    for (var i = 0; i < inputs.length; i++) { inputs[i].disabled = disabled; }
+  }
+
+  function renderPickRows(projects) {
+    var rowsEl = document.getElementById('pick-rows');
+    if (!rowsEl) return;
+    rowsEl.innerHTML = '';
+    projects.forEach(function(proj, i) {
+      var id  = 'pick-proj-' + i;
+      var d   = new Date(proj.created_at);
+      var fmt = isNaN(d) ? proj.created_at : d.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'});
+      var label = document.createElement('label');
+      label.className = 'radio-row';
+      label.setAttribute('for', id);
+      label.innerHTML =
+        '<input type="radio" id="' + id + '" name="pick-project" value="' + esc(proj.ref) + '">' +
+        '<span style="display:flex;flex-direction:column;gap:0.3rem">' +
+          '<span class="pick-head">' + esc(proj.name) + '</span>' +
+          '<span class="small">' + esc(proj.region) + ' \xb7 created ' + esc(fmt) + '</span>' +
+        '</span>';
+      label.querySelector('input').addEventListener('change', function() {
+        pickState.selectedRef  = proj.ref;
+        pickState.selectedName = proj.name;
+        var wb = document.getElementById('pick-watch');
+        if (wb) wb.disabled = false;
+      });
+      rowsEl.appendChild(label);
+    });
+  }
+
+  function showPickRetry(handCode, msg) {
+    showPickMsg(msg);
+    if (!pickRetryBtn) {
+      pickRetryBtn = document.createElement('button');
+      pickRetryBtn.type = 'button';
+      pickRetryBtn.className = 'btn';
+      pickRetryBtn.style.marginTop = '0.5rem';
+      pickRetryBtn.addEventListener('click', function() {
+        pickRetryBtn.disabled = true;
+        pickRetryBtn.textContent = 'Trying…';
+        dropPickMsg();
+        loadPickProjects(handCode);
+      });
+      var msgEl = document.getElementById('pick-msg');
+      if (msgEl) msgEl.parentNode.insertBefore(pickRetryBtn, msgEl.nextSibling);
+    }
+    pickRetryBtn.disabled = false;
+    pickRetryBtn.textContent = 'Try again';
+    pickRetryBtn.style.display = '';
+  }
+
+  function loadPickProjects(handCode) {
+    fetch(CONNECT_FN + '/projects', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({hand: handCode}),
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data.ok) {
+        var why = data.why || '';
+        if (why === 'too late' || why === 'no such code') {
+          dropPickMsg();
+          showPickMsg('Your sign-in has expired. Please start again.');
+        } else {
+          showPickRetry(handCode, why || 'Something went wrong. Please try again.');
+        }
+        return;
+      }
+      dropPickMsg();
+      pickState.pick = data.pick;
+      renderPickRows(data.projects);
+    })
+    .catch(function() {
+      showPickRetry(handCode, 'Could not reach GuardOps. Please try again.');
+    });
+  }
+
+  function startPicker(handCode) {
+    pickerActive = true;
+    var attachEl = document.getElementById('supabase-attach');
+    if (attachEl) attachEl.style.display = 'none';
+    var wrapEl = document.getElementById('pick-wrap');
+    if (wrapEl) wrapEl.style.display = 'flex';
+    loadPickProjects(handCode);
+  }
+
   /* Handoff code (connect-supabase return) */
   function safeReturn(u) {
     try {
@@ -297,7 +450,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch(e){}
         var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
         if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
-        location.href = '/pick.html';
+        startPicker(hand);
       } else {
         console.error('[guardops] handoff redemption failed', result.data && result.data.why);
       }
