@@ -1,3 +1,4 @@
+-- See ROLLBACK_ORDER.md before running this file. Revert the connect-supabase edge function FIRST.
 -- Rollback for 0192: restore pick_token_consume_and_make without pass minting
 
 CREATE OR REPLACE FUNCTION guardops.pick_token_consume_and_make(p_code_hash text, p_pick_code_hash text, p_allowed_refs text[])

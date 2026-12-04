@@ -1,3 +1,4 @@
+-- See ROLLBACK_ORDER.md before running this file. Revert the connect-supabase edge function FIRST.
 -- Rollback for 0194: restore page_for_customer to the 0193 state
 -- (no revocation guard on the pass path)
 

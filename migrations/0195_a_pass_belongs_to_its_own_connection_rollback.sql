@@ -1,3 +1,4 @@
+-- See ROLLBACK_ORDER.md before running this file. Revert the connect-supabase edge function FIRST.
 -- Rollback for 0195: restore functions to their 0194 state and drop connected_account_id from report_pass.
 
 -- Step 1: expire passes whose issuing connection is no longer ACTIVE before the

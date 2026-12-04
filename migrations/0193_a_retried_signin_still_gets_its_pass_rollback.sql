@@ -1,3 +1,4 @@
+-- See ROLLBACK_ORDER.md before running this file. Revert the connect-supabase edge function FIRST.
 -- Rollback for 0193: restore pick_token_consume_and_make to the 0192 state
 -- (replay branch returns bare {ok:true}, no pass)
 
