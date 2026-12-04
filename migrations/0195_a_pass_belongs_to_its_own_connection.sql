@@ -9,6 +9,10 @@ ALTER TABLE guardops.report_pass
   ADD COLUMN IF NOT EXISTS connected_account_id bigint
     REFERENCES guardops.connected_account(id);
 
+UPDATE guardops.report_pass
+   SET expires_at = clock_timestamp()
+ WHERE connected_account_id IS NULL;
+
 CREATE OR REPLACE FUNCTION guardops.site_handoff_take(p_code_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -194,25 +198,13 @@ BEGIN
         p_customer;
     END IF;
 
-    IF v_conn_acct_id IS NOT NULL THEN
-      IF NOT EXISTS (
-        SELECT 1 FROM guardops.connected_account
-         WHERE id = v_conn_acct_id AND status = 'ACTIVE'
-      ) THEN
-        RAISE EXCEPTION
-          '[PASS REFUSED] pass is invalid, expired, or not issued for customer %',
-          p_customer;
-      END IF;
-    ELSE
-      IF EXISTS (
-        SELECT 1 FROM guardops.connected_account WHERE account_id = v_cust_account
-      ) AND NOT EXISTS (
-        SELECT 1 FROM guardops.connected_account WHERE account_id = v_cust_account AND status = 'ACTIVE'
-      ) THEN
-        RAISE EXCEPTION
-          '[PASS REFUSED] pass is invalid, expired, or not issued for customer %',
-          p_customer;
-      END IF;
+    IF v_conn_acct_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM guardops.connected_account
+       WHERE id = v_conn_acct_id AND status = 'ACTIVE'
+    ) THEN
+      RAISE EXCEPTION
+        '[PASS REFUSED] pass is invalid, expired, or not issued for customer %',
+        p_customer;
     END IF;
 
     UPDATE guardops.report_pass
