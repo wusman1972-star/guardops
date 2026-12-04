@@ -53,12 +53,7 @@
   .mkt-record-label{font-size:13px;font-weight:400;letter-spacing:.08em;
     color:var(--ink-faint);padding-top:.2rem;text-transform:uppercase}
   .mkt-record-row.mkt-bad .mkt-record-label{color:var(--found)}
-  .mkt-ref{font-family:var(--mono);font-size:12px;color:var(--ink-soft);white-space:nowrap;align-self:start}
-  a.mkt-pic{font-size:.85rem;color:var(--ink-soft);text-decoration:underline;font-family:inherit}
-  .mkt-pics{display:none}
-  .mkt-pics.open{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;padding:.6rem 0 1rem 6rem;border-bottom:1px solid var(--rule)}
-  @media(max-width:640px){.mkt-pics.open{grid-template-columns:1fr;padding-left:0}}
-  .mkt-pic-when{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink-soft);display:block;margin-bottom:.3rem}
+  .mkt-ref{font-family:var(--mono);font-size:12px;color:var(--ink-soft);white-space:nowrap;align-self:start;padding-right:1rem}
 
   .mkt-q{font-size:17px;font-weight:400;margin:0 0 .4rem!important}
   .mkt-a{color:var(--ink-soft);margin:0 0 1.5rem!important}
@@ -371,42 +366,37 @@
       +'<span class="mkt-record-label" style="color:var(--kept)">DELIVERED</span>'
       +'<div><div>Customers can register, log in and reset a password</div>'
       +'<div style="font-size:.85rem;color:var(--ink-soft)">Four tables, sign-in working, one account per email enforced by the database itself</div>'
-      +'<a href="#" class="mkt-pic" data-pic="1">See the before and after</a></div>'
+      +'</div>'
       +'<span class="mkt-ref">4A2-117-06 / 01</span>'
       +'</div>'
-      +'<div class="mkt-pics" id="pic-1"><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>No customer table, no sign-in table.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>customer, session, credential, reset_token - four tables, unique index on customer.email.</div></div></div>'
       +'<div class="mkt-record-row">'
       +'<span class="mkt-record-label" style="color:var(--kept)">DELIVERED</span>'
       +'<div><div>Bookings, with payment through Stripe</div>'
       +'<div style="font-size:.85rem;color:var(--ink-soft)">Live charge recorded against a real booking row, not test mode</div>'
-      +'<a href="#" class="mkt-pic" data-pic="2">See the before and after</a></div>'
+      +'</div>'
       +'<span class="mkt-ref">4A2-117-06 / 02</span>'
       +'</div>'
-      +'<div class="mkt-pics" id="pic-2"><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>No booking table, no payment table.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>booking 1183 present, payment row attached, amount 40.00, mode live.</div></div></div>'
       +'<div class="mkt-record-row mkt-bad">'
       +'<span class="mkt-record-label" style="color:var(--found)">MISSING</span>'
       +'<div><div>Email reminder the day before a booking</div>'
       +'<div style="font-size:.85rem">Agreed in the job. Nothing in this database sends it - no scheduled job, and no record of a single send.</div>'
-      +'<a href="#" class="mkt-pic" data-pic="3">See the before and after</a></div>'
+      +'</div>'
       +'<span class="mkt-ref">4A2-117-06 / 03</span>'
       +'</div>'
-      +'<div class="mkt-pics" id="pic-3"><p style="grid-column:1/-1;font-family:var(--mono);color:var(--found);margin:0 0 .6rem">Not in the first picture. Not in the second.</p><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>Nothing scheduled.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>Still nothing scheduled, no send recorded.</div></div></div>'
       +'<div class="mkt-record-row" style="color:var(--extra)">'
       +'<span class="mkt-record-label" style="color:var(--extra)">ADDED</span>'
       +'<div><div>An analytics table nobody asked for</div>'
       +'<div style="font-size:.85rem">The AI created it. Empty, harmless, and not part of the job - you are telling the client before they find it</div>'
-      +'<a href="#" class="mkt-pic" data-pic="4">See the before and after</a></div>'
+      +'</div>'
       +'<span class="mkt-ref">4A2-117-06 / 04</span>'
       +'</div>'
-      +'<div class="mkt-pics" id="pic-4"><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>analytics_event not present.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>analytics_event present, 0 rows.</div></div></div>'
       +'<div class="mkt-record-row">'
       +'<span class="mkt-record-label" style="color:var(--found)">DELETED</span>'
       +'<div><div>Nothing was deleted</div>'
       +'<div style="font-size:.85rem;color:var(--ink-soft)">Nothing is missing between the picture taken when the job started and the picture taken now. Proof - 0 removals between 2 pictures, 31 days apart</div>'
-      +'<a href="#" class="mkt-pic" data-pic="5">See the before and after</a></div>'
+      +'</div>'
       +'<span class="mkt-ref">4A2-117-06 / 05</span>'
       +'</div>'
-      +'<div class="mkt-pics" id="pic-5"><div><span class="mkt-pic-when">PICTURE TAKEN 3 NOV 2026</span><div>31 tables.</div></div><div><span class="mkt-pic-when">PICTURE TAKEN 3 DEC 2026</span><div>31 tables, 0 removed.</div></div></div>'
       +'</div>'
       +'</div>'
       +'</div>'
@@ -440,18 +430,6 @@
       +'</div>'
       +'<p class="si-new">First time here? <a href="start.html" class="lnk">Get started.</a></p>'
       +'</div>';
-
-    document.querySelectorAll('a.mkt-pic').forEach(function(a){
-      var n=a.getAttribute('data-pic');
-      var panel=document.getElementById('pic-'+n);
-      if(!panel)return;
-      var orig=a.textContent;
-      a.addEventListener('click',function(e){
-        e.preventDefault();
-        var open=panel.classList.toggle('open');
-        a.textContent=open?'Hide the before and after':orig;
-      });
-    });
 
     document.getElementById('ssubmit').addEventListener('click',function(){
       try{sessionStorage.setItem('guardops_returnTo',location.href);}catch(e){}
