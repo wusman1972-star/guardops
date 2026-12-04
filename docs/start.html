@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
+html,body{overflow-x:hidden}
 a{text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
 .dot{position:absolute;left:50%;top:50%;width:0.19em;height:0.19em;background:var(--found);border-radius:50%;transform:translate(-50%,-50%)}
@@ -31,29 +32,36 @@ a:hover{color:#EAF3FF}
 .waiting{opacity:.45}
 .field{font-family:inherit;font-size:1.0625rem;font-weight:300;width:100%;box-sizing:border-box;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF}
 textarea.field{line-height:1.7;resize:vertical}
+textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 .small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Two-column layout */
-@media (min-width:820px){.wrap.start-wrap{max-width:76rem}}
+@media (min-width:860px){.wrap.start-wrap{max-width:76rem}}
 .start-grid{display:grid;grid-template-columns:1fr}
-@media (min-width:820px){.start-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4rem}}
+@media (min-width:860px){.start-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4rem}}
 .plan-col,.report-col{min-width:0}
 
 /* Plan input */
 #plan-input{max-width:none;min-height:110px}
 
+/* Plan heading (THE PLAN) */
+.plan-label{font-family:var(--mono);font-size:0.75rem;letter-spacing:0.22em;color:rgba(143,166,192,.55);margin:1rem 0 0.5rem;display:none}
+
 /* Module list */
-.mod-list{list-style:none;padding:0;margin:0.5rem 0 0;display:flex;flex-direction:column;gap:2px}
-.mod-row{background:var(--card);border-radius:2px;border:1px solid var(--rule)}
+.mod-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.mod-row{background:var(--card);border-radius:2px;border:1px solid var(--rule);overflow:hidden}
 .mod-main{display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem}
 .mod-num{font-family:var(--mono);font-size:0.75rem;color:var(--ink-faint);flex:0 0 2.1rem;text-align:right;user-select:none}
 .mod-text-wrap{flex:1 1 0;min-width:0}
 .mod-text{font-family:inherit;font-size:0.9375rem;font-weight:300;width:100%;background:transparent;border:none;border-bottom:1px solid transparent;color:var(--ink);padding:0.2rem 0;line-height:1.5;outline:none;min-width:0}
 .mod-text:focus{border-bottom-color:rgba(143,166,192,.35)}
+.mod-text:disabled{cursor:default;opacity:1}
 .mod-meta{font-family:var(--mono);font-size:0.75rem;color:var(--ink-soft);display:flex;align-items:center;gap:0.55rem;flex:0 0 auto;white-space:nowrap}
-.mod-grade{font-size:0.8125rem;color:var(--ink-faint)}
+.mod-grade{font-size:0.8125rem}
+.mod-ns{color:rgba(143,166,192,.45);font-size:0.72rem}
+.grade-grey{color:rgba(143,166,192,.4)}
 .grade-kept{color:var(--kept)}
 .grade-extra{color:var(--extra)}
 .grade-found{color:var(--found)}
@@ -72,6 +80,24 @@ textarea.field{line-height:1.7;resize:vertical}
 /* Plan actions */
 .plan-actions{display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
 .plan-actions .btn{font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem}
+
+/* Lock hint */
+#plan-lock-hint{display:none;font-family:var(--mono);font-size:0.8rem;color:rgba(143,166,192,.5);margin-top:0.5rem}
+
+/* Mobile: hide grade label and time to prevent overflow */
+@media (max-width:540px){.mod-ns{display:none}.mod-time{display:none}}
+
+/* Proof panel */
+.proof-panel{padding:0}
+@media (min-width:860px){.proof-panel{padding-top:3rem}}
+.proof-lines{list-style:none;padding:0;margin:0 0 0.75rem;display:flex;flex-direction:column;gap:0.9rem}
+.proof-line{display:flex;align-items:flex-start;gap:0.75rem}
+.proof-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;margin-top:0.52rem}
+.proof-dot.kept{background:var(--kept)}
+.proof-dot.extra{background:var(--extra)}
+.proof-dot.unfound{background:var(--found)}
+.proof-dot.gone{background:rgba(143,166,192,.35)}
+.proof-text{font-size:0.9375rem;font-weight:300;line-height:1.55;color:rgba(234,243,255,.82)}
 </style>
 </head>
 <body>
@@ -111,10 +137,13 @@ textarea.field{line-height:1.7;resize:vertical}
 
             <textarea id="plan-input" class="field" aria-label="Paste your plan" placeholder="One line per module — each line becomes a numbered step."></textarea>
 
+            <p id="plan-label" class="plan-label">THE PLAN</p>
             <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
+            <p id="plan-lock-hint">Plan agreed — the list is locked. Press <em>Plan agreed — change</em> to edit.</p>
+
             <div class="plan-actions">
-              <button id="add-mod" class="btn" type="button">Add module</button>
+              <button id="add-mod" class="btn" type="button">Add a module</button>
               <button id="agree-plan" class="btn" type="button" disabled>Agree this plan</button>
             </div>
           </div>
@@ -150,7 +179,30 @@ textarea.field{line-height:1.7;resize:vertical}
 
     </div><!-- /plan-col -->
 
-    <div class="report-col" aria-hidden="true"></div>
+    <div class="report-col">
+      <div class="proof-panel">
+        <div class="label" style="margin-bottom:1.25rem">WHAT COMES BACK</div>
+        <ul class="proof-lines">
+          <li class="proof-line">
+            <span class="proof-dot kept"></span>
+            <span class="proof-text">Built as planned</span>
+          </li>
+          <li class="proof-line">
+            <span class="proof-dot extra"></span>
+            <span class="proof-text">Promised, never built</span>
+          </li>
+          <li class="proof-line">
+            <span class="proof-dot unfound"></span>
+            <span class="proof-text">Turned up unplanned</span>
+          </li>
+          <li class="proof-line">
+            <span class="proof-dot gone"></span>
+            <span class="proof-text">Deleted</span>
+          </li>
+        </ul>
+        <p class="small">Every finding names what it found and links the proof. No dashboard. No summaries. The fact itself.</p>
+      </div>
+    </div>
 
   </div><!-- /start-grid -->
 
@@ -174,13 +226,24 @@ textarea.field{line-height:1.7;resize:vertical}
   var modules = [];
   var agreed = false;
   var signinDone = false;
-  var lastConverted = null;
+  var nextId = 0;
+
+  function newMod(text) {
+    return {id: ++nextId, text: text, grade: null, time: null, holes: [], evidence: null};
+  }
 
   function esc(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
   function modNum(i) { return String(i + 1).padStart(2, '0'); }
+
+  /* Keep textarea in sync with the module list — always called after any list change */
+  function syncTextarea() {
+    if (agreed) return;
+    var ta = document.getElementById('plan-input');
+    ta.value = modules.map(function(m){ return m.text; }).join('\n');
+  }
 
   function savePlan() {
     try { localStorage.setItem('guardops_plan', JSON.stringify(modules.map(function(m){return m.text;}))); } catch(e){}
@@ -192,28 +255,34 @@ textarea.field{line-height:1.7;resize:vertical}
       if (!s) return;
       var lines;
       if (s.charAt(0) === '[') {
-        var arr = JSON.parse(s);
-        if (!Array.isArray(arr) || !arr.length) return;
-        lines = arr.map(String).filter(Boolean);
+        try {
+          var arr = JSON.parse(s);
+          if (!Array.isArray(arr) || !arr.length) return;
+          lines = arr.map(String).filter(Boolean);
+        } catch(je) {
+          lines = s.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+        }
       } else {
         lines = s.split('\n').map(function(l){return l.trim();}).filter(Boolean);
       }
       if (!lines.length) return;
-      modules = lines.map(function(t){return {text:t,grade:null,time:null,holes:[]};});
-      var ta = document.getElementById('plan-input');
-      ta.value = lines.join('\n');
-      lastConverted = ta.value.trim();
+      modules = lines.map(function(t){ return newMod(t); });
       renderModules();
+      syncTextarea();
     } catch(e){}
   }
 
   function renderModules() {
     var list = document.getElementById('module-list');
+    var lbl = document.getElementById('plan-label');
     var html = '';
     for (var i = 0; i < modules.length; i++) {
       var m = modules[i];
-      var gc = m.grade === 'kept' ? ' grade-kept' : m.grade === 'extra' ? ' grade-extra' : m.grade === 'found' ? ' grade-found' : '';
-      var dot = m.grade ? '&#9679;' : '&#9675;';
+      var gc = m.grade === 'kept' ? ' grade-kept'
+             : m.grade === 'extra' ? ' grade-extra'
+             : m.grade === 'found' ? ' grade-found'
+             : ' grade-grey';
+      var nsSpan = m.grade ? '' : '<span class="mod-ns">not started</span>';
       var evLink = m.evidence ? '<a class="mod-ev" href="' + esc(m.evidence) + '">See the evidence</a>' : '';
       var holes = '';
       if (m.holes && m.holes.length) {
@@ -222,29 +291,41 @@ textarea.field{line-height:1.7;resize:vertical}
         }
         holes = '<ul class="mod-holes">' + holes + '</ul>';
       }
-      html += '<li class="mod-row" data-idx="' + i + '">' +
+      var da = agreed ? ' disabled' : '';
+      html += '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '">' +
         '<div class="mod-main">' +
           '<span class="mod-num">' + modNum(i) + '</span>' +
           '<div class="mod-text-wrap">' +
-            '<input class="mod-text" type="text" value="' + esc(m.text) + '" aria-label="Module ' + modNum(i) + '" data-idx="' + i + '">' +
+            '<input class="mod-text" type="text" value="' + esc(m.text) + '" aria-label="Module ' + modNum(i) + '" data-idx="' + i + '"' + da + '>' +
           '</div>' +
           '<div class="mod-meta">' +
-            '<span class="mod-grade' + gc + '">' + dot + '</span>' +
+            '<span class="mod-grade' + gc + '">&#9679;</span>' +
+            nsSpan +
             '<span class="mod-time">' + esc(m.time || '—') + '</span>' +
             evLink +
           '</div>' +
           '<div class="mod-ctrl">' +
-            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>' +
-            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
-            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Delete">&#215;</button>' +
+            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 || agreed ? ' disabled' : '') + '>&#8593;</button>' +
+            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 || agreed ? ' disabled' : '') + '>&#8595;</button>' +
+            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove"' + da + '>&#215;</button>' +
           '</div>' +
         '</div>' +
         holes +
         '</li>';
     }
     list.innerHTML = html;
+    if (lbl) lbl.style.display = modules.length ? 'block' : 'none';
     updateButtons();
     savePlan();
+  }
+
+  function setLocked(lock) {
+    var ta = document.getElementById('plan-input');
+    var addBtn = document.getElementById('add-mod');
+    var hint = document.getElementById('plan-lock-hint');
+    ta.disabled = lock;
+    addBtn.disabled = lock;
+    if (hint) hint.style.display = lock ? 'block' : 'none';
   }
 
   function updateButtons() {
@@ -253,6 +334,7 @@ textarea.field{line-height:1.7;resize:vertical}
     if (!hasModules && agreed) {
       agreed = false;
       agreeBtn.textContent = 'Agree this plan';
+      setLocked(false);
     }
     agreeBtn.disabled = !hasModules;
     updateSignInBtn();
@@ -274,41 +356,57 @@ textarea.field{line-height:1.7;resize:vertical}
     }
   }
 
-  /* Textarea blur: convert lines to modules */
+  /* Textarea blur: convert lines into module records.
+     The list IS the authority. On blur, lines are matched to existing module records
+     by text (first unmatched wins) so each module's identity is preserved even when
+     two modules carry identical text. After merging, the textarea is rewritten from
+     the list — the list never absorbs a stale box value. */
   document.getElementById('plan-input').addEventListener('blur', function() {
+    if (agreed) return;
     var val = this.value.trim();
-    if (!val || val === lastConverted) return;
-    lastConverted = val;
-    var lines = val.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+    if (!val) return;
+    var lines = val.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
     if (!lines.length) return;
-    modules = lines.map(function(t) {
-      var ex = null;
-      for (var i = 0; i < modules.length; i++) { if (modules[i].text === t) { ex = modules[i]; break; } }
-      return ex || {text:t,grade:null,time:null,holes:[]};
+
+    var pool = modules.slice();
+    var next = lines.map(function(t) {
+      var found = -1;
+      for (var i = 0; i < pool.length; i++) {
+        if (pool[i] && pool[i].text === t) { found = i; break; }
+      }
+      if (found >= 0) {
+        var m = pool[found];
+        pool[found] = null;
+        return m;
+      }
+      return newMod(t);
     });
+    modules = next;
     renderModules();
+    syncTextarea();
   });
 
-  /* Module list: clicks (up/down/delete) */
+  /* Module list: clicks (up / down / remove) */
   document.getElementById('module-list').addEventListener('click', function(e) {
+    if (agreed) return;
     var btn = e.target.closest('[data-action]');
     if (!btn) return;
     var idx = parseInt(btn.dataset.idx, 10);
     var action = btn.dataset.action;
     if (action === 'del') {
       modules.splice(idx, 1);
-      renderModules();
     } else if (action === 'up' && idx > 0) {
       var t = modules[idx]; modules[idx] = modules[idx-1]; modules[idx-1] = t;
-      renderModules();
     } else if (action === 'dn' && idx < modules.length - 1) {
       var t2 = modules[idx]; modules[idx] = modules[idx+1]; modules[idx+1] = t2;
-      renderModules();
     }
+    renderModules();
+    syncTextarea();
   });
 
-  /* Module list: live text edits */
+  /* Module list: live text edits — update the module record and sync the textarea */
   document.getElementById('module-list').addEventListener('input', function(e) {
+    if (agreed) return;
     var inp = e.target.closest('.mod-text');
     if (!inp) return;
     var idx = parseInt(inp.dataset.idx, 10);
@@ -316,21 +414,26 @@ textarea.field{line-height:1.7;resize:vertical}
       modules[idx].text = inp.value;
       savePlan();
       updateButtons();
+      syncTextarea();
     }
   });
 
-  /* Add module */
+  /* Add a module */
   document.getElementById('add-mod').addEventListener('click', function() {
-    modules.push({text:'',grade:null,time:null,holes:[]});
+    if (agreed) return;
+    modules.push(newMod(''));
     renderModules();
+    syncTextarea();
     var last = document.querySelector('#module-list .mod-row:last-child .mod-text');
     if (last) last.focus();
   });
 
-  /* Agree plan toggle */
+  /* Agree / un-agree */
   document.getElementById('agree-plan').addEventListener('click', function() {
     agreed = !agreed;
     this.textContent = agreed ? 'Plan agreed — change' : 'Agree this plan';
+    setLocked(agreed);
+    renderModules();
     updateSignInBtn();
   });
 
