@@ -103,14 +103,16 @@ a:hover{color:#EAF3FF}
       if (result.error) {
         btnEl.disabled = false;
         btnEl.textContent = 'Send me a link';
-        showMsg('Something went wrong: ' + result.error.message);
+        msgEl.textContent = 'Something went wrong: ' + result.error.message;
+        msgEl.style.display = '';
       } else {
         showMsg('Check your email — we sent a link to ' + email);
       }
     }).catch(function () {
       btnEl.disabled = false;
       btnEl.textContent = 'Send me a link';
-      showMsg('Something went wrong. Please try again.');
+      msgEl.textContent = 'Something went wrong. Please try again.';
+      msgEl.style.display = '';
     });
   });
 
@@ -121,6 +123,38 @@ a:hover{color:#EAF3FF}
   document.getElementById('supabase').addEventListener('click', function () {
     window.location.href = SIGNIN_START;
   });
+
+  function safeReturn(u) {
+    try {
+      var x = new URL(u, location.href);
+      return (x.origin === location.origin && (x.protocol === 'https:' || x.protocol === 'http:')) ? x.href : null;
+    } catch(e) { return null; }
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var rt = params.get('returnTo');
+  var rtSafe = rt ? safeReturn(rt) : null;
+  if (rtSafe) { try { sessionStorage.setItem('guardops_returnTo', rtSafe); } catch(e){} }
+  var hand = params.get('hand');
+  if (hand) {
+    history.replaceState(null, '', window.location.pathname);
+    var enc = new TextEncoder();
+    crypto.subtle.digest('SHA-256', enc.encode(hand)).then(function(buf) {
+      var hex = Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+      return sb.rpc('site_handoff_take', {p_code_hash: hex});
+    }).then(function(result) {
+      if (result.data && result.data.ok) {
+        try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch(e){}
+        var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
+        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
+        location.href = '/pick.html';
+      } else {
+        console.error('[guardops] handoff redemption failed', result.data && result.data.why);
+      }
+    }).catch(function(err) {
+      console.error('[guardops] handoff redemption error', err);
+    });
+  }
 })();
 </script>
 </body>

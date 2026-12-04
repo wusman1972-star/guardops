@@ -114,6 +114,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
 <div class="wrap start-wrap">
 
+  <p id="signout-err" style="display:none;font-size:0.9375rem;font-weight:300;color:rgba(234,243,255,.72);margin:1rem 0 -0.5rem">Sign out did not work — try the sign-out link again.</p>
+
   <h1 style="margin:3rem 0 1.25rem;font-size:1.75rem;font-weight:300;line-height:1.45;letter-spacing:-0.005em">Two steps, and it starts watching.</h1>
 
   <div class="start-grid">
@@ -207,7 +209,14 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   });
   document.getElementById('signout-link').addEventListener('click', function (e) {
     e.preventDefault();
-    sb.auth.signOut().then(function () { window.location.href = '/'; });
+    sb.auth.signOut().then(function (result) {
+      if (result.error) {
+        var err = document.getElementById('signout-err');
+        if (err) err.style.display = '';
+      } else {
+        window.location.href = '/';
+      }
+    });
   });
 
   var modules = [];
