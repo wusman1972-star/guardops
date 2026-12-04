@@ -218,6 +218,24 @@
   });
 
   loadFrame(0);
+
+  var _lastRefresh = 0;
+  function refreshAll() {
+    var now = Date.now();
+    if (now - _lastRefresh < 2000) return;
+    _lastRefresh = now;
+    cb = now;
+    for (var i = 0; i < N; i++) {
+      var fr = iframes[i];
+      if (fr.getAttribute('data-loaded')) {
+        fr.src = cbSrc(PAGES[i].path);
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refreshAll();
+  });
+  window.addEventListener('focus', refreshAll);
 }());
 </script>
 </body>
