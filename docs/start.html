@@ -146,7 +146,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
             <div class="plan-actions">
               <button id="add-mod" class="btn" type="button">Add a line</button>
               <button id="import-plan" class="btn" type="button">Import a plan file</button>
-              <button id="agree-plan" class="btn" type="button" disabled>Lock the plan</button>
+              <button id="agree-plan" class="btn" type="button">Lock the plan</button>
             </div>
             <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
             <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt.</p>
@@ -561,7 +561,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   }
 
   loadPlan();
-  updateSignInBtn();
+  updateButtons();
 })();
 </script>
 </body>
