@@ -27,6 +27,7 @@ a:hover{color:#EAF3FF}
 .rule{border-top:1px solid rgba(143,166,192,.14)}
 .pip{width:11px;height:11px;box-sizing:border-box;border-radius:50%;background:var(--found);flex:0 0 auto;margin-top:0.45rem}
 .pip.open{background:transparent;border:2px solid var(--found);width:11px;height:11px}
+.pip.green{background:var(--kept)}
 .stem{flex:1 1 auto;width:1px;background:rgba(143,166,192,.25);margin-top:0.5rem}
 .step{display:flex;flex-direction:column;gap:0.9rem;flex:1 1 auto;min-width:0}
 .waiting{opacity:.45}
@@ -44,7 +45,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 .plan-col,.report-col{min-width:0}
 
 /* Plan input */
-#plan-input{max-width:none;min-height:110px}
+#plan-input{max-width:none;min-height:52px}
 
 /* Plan heading (THE PLAN) */
 .plan-label{font-family:var(--mono);font-size:0.75rem;letter-spacing:0.22em;color:rgba(143,166,192,.55);margin:1rem 0 0.5rem;display:none}
@@ -135,17 +136,20 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
           <div class="step">
             <span class="head">Your plan</span>
 
-            <textarea id="plan-input" class="field" aria-label="Paste your plan" placeholder="One line per module — each line becomes a numbered step."></textarea>
+            <textarea id="plan-input" class="field" aria-label="Type a line and press Enter" placeholder="Type a line and press Enter to add it."></textarea>
 
             <p id="plan-label" class="plan-label">THE PLAN</p>
             <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
-            <p id="plan-lock-hint">Plan agreed — the list is locked. Press <em>Plan agreed — change</em> to edit.</p>
+            <p id="plan-lock-hint">Once you lock it, the plan cannot be changed. That is what makes it a record.</p>
 
             <div class="plan-actions">
-              <button id="add-mod" class="btn" type="button">Add a module</button>
-              <button id="agree-plan" class="btn" type="button" disabled>Agree this plan</button>
+              <button id="add-mod" class="btn" type="button">Add a line</button>
+              <button id="import-plan" class="btn" type="button">Import a plan file</button>
+              <button id="agree-plan" class="btn" type="button" disabled>Lock the plan</button>
             </div>
+            <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
+            <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt.</p>
           </div>
         </div>
 
@@ -156,15 +160,21 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
           </div>
           <div class="step" id="step2">
             <span class="head">Sign in with Supabase</span>
-            <div><button type="button" class="btn" id="supabase" disabled>Add at least one module first</button></div>
+            <div>
+              <button type="button" class="btn" id="supabase" disabled>Sign in with Supabase</button>
+              <p id="supabase-reason" class="small" style="margin-top:0.4rem">Add a line to your plan first.</p>
+            </div>
             <div class="small">You land on Supabase's own page, pick which project to watch, and come straight back here — GuardOps never sees the Supabase password.</div>
             <div style="border:1px solid rgba(110,155,214,.3);border-radius:2px;padding:1.1rem 1.25rem;margin-top:0.25rem">
-              <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CAN AND CANNOT DO</div>
+              <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CAN DO</div>
+              <ul style="margin:0 0 1rem;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
+                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span class="body">Reads the shape of the database — the names of tables, columns and functions, and when they changed</span></li>
+                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span class="body">Can be cut off at any time from inside Supabase, and the record leaves with you</span></li>
+              </ul>
+              <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CANNOT DO</div>
               <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
-                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Reads the shape of the database — the names of tables, columns and functions, and when they changed</span></li>
                 <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Never reads the rows inside the tables</span></li>
                 <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Never writes, never changes anything, never blocks anything being built</span></li>
-                <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span class="body">Can be cut off at any time from inside Supabase, and the record leaves with the customer</span></li>
               </ul>
             </div>
           </div>
@@ -241,13 +251,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   function modNum(i) { return String(i + 1).padStart(2, '0'); }
 
-  /* Keep textarea in sync with the module list — always called after any list change */
-  function syncTextarea() {
-    if (agreed) return;
-    var ta = document.getElementById('plan-input');
-    ta.value = modules.map(function(m){ return m.text; }).join('\n');
-  }
-
   function savePlan() {
     try { localStorage.setItem('guardops_plan', JSON.stringify(modules.map(function(m){return m.text;}))); } catch(e){}
   }
@@ -271,7 +274,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       if (!lines.length) return;
       modules = lines.map(function(t){ return newMod(t); });
       renderModules();
-      syncTextarea();
     } catch(e){}
   }
 
@@ -325,9 +327,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   function setLocked(lock) {
     var ta = document.getElementById('plan-input');
     var addBtn = document.getElementById('add-mod');
+    var importBtn = document.getElementById('import-plan');
     var hint = document.getElementById('plan-lock-hint');
     ta.disabled = lock;
     addBtn.disabled = lock;
+    importBtn.disabled = lock;
     if (hint) hint.style.display = lock ? 'block' : 'none';
   }
 
@@ -336,7 +340,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     var agreeBtn = document.getElementById('agree-plan');
     if (!hasModules && agreed) {
       agreed = false;
-      agreeBtn.textContent = 'Agree this plan';
+      agreeBtn.textContent = 'Lock the plan';
       setLocked(false);
     }
     agreeBtn.disabled = !hasModules;
@@ -346,47 +350,48 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   function updateSignInBtn() {
     if (signinDone) return;
     var btn = document.getElementById('supabase');
+    var reason = document.getElementById('supabase-reason');
     var hasModules = modules.some(function(m){return m.text.trim();});
     if (!hasModules) {
       btn.disabled = true;
-      btn.textContent = 'Add at least one module first';
+      btn.textContent = 'Sign in with Supabase';
+      if (reason) { reason.style.display = ''; reason.textContent = 'Add a line to your plan first.'; }
     } else if (!agreed) {
       btn.disabled = true;
-      btn.textContent = 'Agree your plan to continue';
+      btn.textContent = 'Sign in with Supabase';
+      if (reason) { reason.style.display = ''; reason.textContent = 'Lock your plan first.'; }
     } else {
       btn.disabled = false;
-      btn.textContent = 'Start watching — sign in with Supabase';
+      btn.textContent = 'Start watching';
+      if (reason) reason.style.display = 'none';
     }
   }
 
-  /* Textarea blur: convert lines into module records.
-     The list IS the authority. On blur, lines are matched to existing module records
-     by text (first unmatched wins) so each module's identity is preserved even when
-     two modules carry identical text. After merging, the textarea is rewritten from
-     the list — the list never absorbs a stale box value. */
-  document.getElementById('plan-input').addEventListener('blur', function() {
+  /* Enter in the plan box: add the current line as a module immediately */
+  document.getElementById('plan-input').addEventListener('keydown', function(e) {
     if (agreed) return;
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
     var val = this.value.trim();
     if (!val) return;
-    var lines = val.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
-    if (!lines.length) return;
-
-    var pool = modules.slice();
-    var next = lines.map(function(t) {
-      var found = -1;
-      for (var i = 0; i < pool.length; i++) {
-        if (pool[i] && pool[i].text === t) { found = i; break; }
-      }
-      if (found >= 0) {
-        var m = pool[found];
-        pool[found] = null;
-        return m;
-      }
-      return newMod(t);
-    });
-    modules = next;
+    modules.push(newMod(val));
+    this.value = '';
     renderModules();
-    syncTextarea();
+  });
+
+  /* Paste in the plan box: split into lines, add each as a module */
+  document.getElementById('plan-input').addEventListener('paste', function(e) {
+    if (agreed) return;
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!text) return;
+    var lines = text.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    for (var i = 0; i < lines.length; i++) {
+      modules.push(newMod(lines[i]));
+    }
+    this.value = '';
+    renderModules();
   });
 
   /* Module list: clicks (up / down / remove) */
@@ -404,10 +409,9 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       var t2 = modules[idx]; modules[idx] = modules[idx+1]; modules[idx+1] = t2;
     }
     renderModules();
-    syncTextarea();
   });
 
-  /* Module list: live text edits — update the module record and sync the textarea */
+  /* Module list: live text edits */
   document.getElementById('module-list').addEventListener('input', function(e) {
     if (agreed) return;
     var inp = e.target.closest('.mod-text');
@@ -417,24 +421,56 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       modules[idx].text = inp.value;
       savePlan();
       updateButtons();
-      syncTextarea();
     }
   });
 
-  /* Add a module */
+  /* Add a line */
   document.getElementById('add-mod').addEventListener('click', function() {
     if (agreed) return;
     modules.push(newMod(''));
     renderModules();
-    syncTextarea();
     var last = document.querySelector('#module-list .mod-row:last-child .mod-text');
     if (last) last.focus();
   });
 
-  /* Agree / un-agree */
+  /* Import a plan file */
+  document.getElementById('import-plan').addEventListener('click', function() {
+    if (agreed) return;
+    document.getElementById('import-file-input').click();
+  });
+
+  document.getElementById('import-file-input').addEventListener('change', function() {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    this.value = '';
+    if (file.size > 1048576) {
+      alert('That file is over 1 MB. Please use a smaller file.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var text = ev.target.result || '';
+      var lines = text.split('\n')
+        .map(function(l) {
+          return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim();
+        })
+        .filter(Boolean);
+      if (!lines.length) {
+        alert('No usable lines found in that file.');
+        return;
+      }
+      for (var i = 0; i < lines.length; i++) {
+        modules.push(newMod(lines[i]));
+      }
+      renderModules();
+    };
+    reader.readAsText(file);
+  });
+
+  /* Lock / unlock the plan */
   document.getElementById('agree-plan').addEventListener('click', function() {
     agreed = !agreed;
-    this.textContent = agreed ? 'Plan agreed — change' : 'Agree this plan';
+    this.textContent = agreed ? 'Change plan' : 'Lock the plan';
     setLocked(agreed);
     renderModules();
     updateSignInBtn();
@@ -445,6 +481,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     signinDone = true;
     var btn = document.getElementById('supabase');
     if (btn) { btn.disabled = true; btn.textContent = 'Connected to Supabase'; }
+    var reason = document.getElementById('supabase-reason');
+    if (reason) reason.style.display = 'none';
     var s2 = document.getElementById('step2');
     if (!s2) return;
     s2.classList.remove('waiting');
