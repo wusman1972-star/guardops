@@ -186,6 +186,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   /* Detect magic-link return so we don't flash signed-out before SIGNED_IN fires */
   var isAuthReturn = location.hash.indexOf('access_token=') !== -1 || location.search.indexOf('code=') !== -1;
+  var isHandReturn = location.search.indexOf('hand=') !== -1;
   var authFallback = null;
 
   function showOut() {
@@ -195,7 +196,15 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     document.getElementById('state-in').style.display = 'none';
     document.getElementById('nav-login').style.display = '';
     document.getElementById('signout-link').style.display = 'none';
+    document.getElementById('magic-form').style.display = '';
+    document.getElementById('magic-email').value = '';
+    var _ob = document.getElementById('magic-btn');
+    _ob.disabled = false; _ob.textContent = 'Send me a link';
+    document.getElementById('magic-msg').style.display = 'none';
   }
+
+  var savedPick = null;
+  try { var _sps = sessionStorage.getItem('guardops_pick'); if (_sps) { var _spd = JSON.parse(_sps); if (_spd && _spd.pick && _spd.projects) savedPick = _spd; } } catch(e) {}
 
   var planLoaded = false;
   function showIn(bySupabase) {
@@ -205,7 +214,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     document.getElementById('state-in').style.display = '';
     document.getElementById('nav-login').style.display = 'none';
     document.getElementById('signout-link').style.display = '';
-    if (!bySupabase && !pickerActive) {
+    if (!bySupabase && !pickerActive && !savedPick) {
       document.getElementById('supabase-attach').style.display = 'flex';
     }
     if (!planLoaded) {
@@ -213,15 +222,17 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       loadPlan();
       updateButtons();
     }
+    if (savedPick) { restorePickerFromCache(); }
   }
 
   sb.auth.onAuthStateChange(function(event, session) {
     if (session) {
       var signinData = gsSignin();
       showIn(!!(signinData && signinData.ok));
-    } else if (event === 'INITIAL_SESSION' && isAuthReturn) {
-      /* token exchange in progress — wait up to 5 s before giving up */
+    } else if (event === 'INITIAL_SESSION' && (isAuthReturn || isHandReturn)) {
       authFallback = setTimeout(showOut, 5000);
+    } else if (event === 'INITIAL_SESSION' && savedPick) {
+      showIn(true);
     } else {
       showOut();
     }
@@ -234,6 +245,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         var err = document.getElementById('signout-err');
         if (err) err.style.display = '';
       } else {
+        try { sessionStorage.removeItem('guardops_pick'); } catch(e) {}
+        savedPick = null;
         showOut();
       }
     });
@@ -285,6 +298,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   });
 
   document.getElementById('supabase-in').addEventListener('click', function() {
+    var _dta = document.getElementById('plan-input');
+    if (_dta && _dta.value.trim()) { try { localStorage.setItem('guardops_draft', _dta.value); } catch(e) {} }
     savePlan();
     window.location.href = SIGNIN_START;
   });
@@ -304,6 +319,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     .then(function(data) {
       if (data.ok) {
         try { localStorage.setItem('guardops_registered_db', JSON.stringify({database_id: data.database_id, at: Date.now()})); } catch(e){}
+        try { sessionStorage.removeItem('guardops_pick'); } catch(e) {}
+        savedPick = null;
         var wrapEl = document.getElementById('pick-wrap');
         if (wrapEl) wrapEl.style.display = 'none';
       } else {
@@ -410,6 +427,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       }
       dropPickMsg();
       pickState.pick = data.pick;
+      try { sessionStorage.setItem('guardops_pick', JSON.stringify({pick: data.pick, projects: data.projects})); } catch(e) {}
       renderPickRows(data.projects);
     })
     .catch(function() {
@@ -424,6 +442,16 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     var wrapEl = document.getElementById('pick-wrap');
     if (wrapEl) wrapEl.style.display = 'flex';
     loadPickProjects(handCode);
+  }
+
+  function restorePickerFromCache() {
+    pickerActive = true;
+    var attachEl = document.getElementById('supabase-attach');
+    if (attachEl) attachEl.style.display = 'none';
+    var wrapEl = document.getElementById('pick-wrap');
+    if (wrapEl) wrapEl.style.display = 'flex';
+    pickState.pick = savedPick.pick;
+    renderPickRows(savedPick.projects);
   }
 
   /* Handoff code (connect-supabase return) */
@@ -450,6 +478,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch(e){}
         var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
         if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
+        showIn(true);
         startPicker(hand);
       } else {
         console.error('[guardops] handoff redemption failed', result.data && result.data.why);
@@ -476,7 +505,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   function splitPlanInput(val) {
     return val.split('\n')
-      .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim(); })
+      .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+[\.\s]+/, '').trim(); })
       .filter(Boolean);
   }
 
@@ -510,6 +539,14 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       modules = lines.map(function(t){ return newMod(t); });
       renderModules();
     } catch(e){}
+    try {
+      var _draft = localStorage.getItem('guardops_draft');
+      if (_draft) {
+        var _dta2 = document.getElementById('plan-input');
+        if (_dta2) { _dta2.value = _draft; autoGrow(_dta2); }
+        localStorage.removeItem('guardops_draft');
+      }
+    } catch(e) {}
   }
 
   function renderModules() {
@@ -601,12 +638,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     e.preventDefault();
     var text = (e.clipboardData || window.clipboardData).getData('text');
     if (!text) return;
-    var lines = splitPlanInput(text);
-    if (!lines.length) return;
-    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
-    this.value = '';
-    autoGrow(this);
-    renderModules();
+    var ta = this;
+    var s = ta.selectionStart, en = ta.selectionEnd;
+    ta.value = ta.value.substring(0, s) + text + ta.value.substring(en);
+    ta.selectionStart = ta.selectionEnd = s + text.length;
+    autoGrow(ta);
   });
 
   document.getElementById('plan-input').addEventListener('input', function() { autoGrow(this); });
@@ -667,9 +703,10 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (file.size > 1048576) { alert('That file is over 1 MB. Please use a smaller file.'); return; }
     var reader = new FileReader();
     reader.onload = function(ev) {
+      if (agreed) return;
       var text  = ev.target.result || '';
       var lines = text.split('\n')
-        .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+\.\s*/, '').trim(); })
+        .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+[\.\s]+/, '').trim(); })
         .filter(Boolean);
       if (!lines.length) { alert('No usable lines found in that file.'); return; }
       for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
