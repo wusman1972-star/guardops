@@ -362,7 +362,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       if (reason) { reason.style.display = ''; reason.textContent = 'Lock your plan first.'; }
     } else {
       btn.disabled = false;
-      btn.textContent = 'Start watching';
       if (reason) reason.style.display = 'none';
     }
   }
@@ -469,6 +468,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   /* Lock / unlock the plan */
   document.getElementById('agree-plan').addEventListener('click', function() {
+    if (!agreed) {
+      var ta = document.getElementById('plan-input');
+      var val = ta.value.trim();
+      if (val) { modules.push(newMod(val)); ta.value = ''; }
+    }
     agreed = !agreed;
     this.textContent = agreed ? 'Change plan' : 'Lock the plan';
     setLocked(agreed);
@@ -492,7 +496,22 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   document.getElementById('supabase').addEventListener('click', function() {
     savePlan();
-    window.location.href = SIGNIN_START;
+    var reason = document.getElementById('supabase-reason');
+    fetch(SIGNIN_START, {redirect: 'manual'})
+      .then(function(resp) {
+        if (resp.type === 'opaqueredirect' || resp.ok) {
+          window.location.href = SIGNIN_START;
+        } else {
+          return resp.text().then(function(txt) {
+            if (reason) { reason.style.display = ''; reason.textContent = 'Could not start sign-in (' + resp.status + ')' + (txt ? ': ' + txt.slice(0, 160) : '.'); }
+          }).catch(function() {
+            if (reason) { reason.style.display = ''; reason.textContent = 'Could not start sign-in (' + resp.status + ').'; }
+          });
+        }
+      })
+      .catch(function() {
+        window.location.href = SIGNIN_START;
+      });
   });
 
   function safeReturn(u) {
