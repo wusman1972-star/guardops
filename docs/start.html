@@ -246,6 +246,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         if (err) err.style.display = '';
       } else {
         try { sessionStorage.removeItem('guardops_pick'); } catch(e) {}
+        try { localStorage.removeItem('guardops_signin'); } catch(e) {}
         savedPick = null;
         showOut();
       }
@@ -428,6 +429,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       dropPickMsg();
       pickState.pick = data.pick;
       try { sessionStorage.setItem('guardops_pick', JSON.stringify({pick: data.pick, projects: data.projects})); } catch(e) {}
+      if (data.pass) {
+        try { localStorage.setItem('guardops_signin', JSON.stringify({ok: true, customer_id: data.customer_id, account_id: data.account_id, pass: data.pass})); } catch(e) {}
+        var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e) {}
+        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e) {} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
+      }
       renderPickRows(data.projects);
     })
     .catch(function() {
@@ -469,23 +475,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   var hand = params.get('hand');
   if (hand) {
     history.replaceState(null, '', window.location.pathname);
-    var enc = new TextEncoder();
-    crypto.subtle.digest('SHA-256', enc.encode(hand)).then(function(buf) {
-      var hex = Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-      return sb.rpc('site_handoff_take', {p_code_hash: hex});
-    }).then(function(result) {
-      if (result.data && result.data.ok) {
-        try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch(e){}
-        var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
-        if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
-        showIn(true);
-        startPicker(hand);
-      } else {
-        console.error('[guardops] handoff redemption failed', result.data && result.data.why);
-      }
-    }).catch(function(err) {
-      console.error('[guardops] handoff redemption error', err);
-    });
+    showIn(true);
+    startPicker(hand);
   }
 
   /* ── Plan state (from app.html, unchanged) ── */

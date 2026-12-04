@@ -233,7 +233,8 @@ Deno.serve(async (req) => {
       return json({ ok: false, why: (pickData as Record<string, unknown>)?.why ?? "sign-in expired or already used" });
     }
 
-    return json({ ok: true, customer_id, account_id, pick: pickCode, projects });
+    const pass = (pickData as Record<string, unknown>).pass as string | undefined;
+    return json({ ok: true, customer_id, account_id, pick: pickCode, projects, pass });
   }
 
   // ── WATCH ──────────────────────────────────────────────────────────────────
