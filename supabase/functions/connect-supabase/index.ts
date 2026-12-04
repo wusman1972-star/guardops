@@ -614,41 +614,7 @@ Deno.serve(async (req) => {
       ]);
     }
 
-    // Count the customer's projects to decide where to land.
-    // Confirmed zero        → start.html (nothing to pick).
-    // One or more projects  → pick.html  (pick.html fetches the list itself).
-    // Failed / threw        → pick.html  (pick.html shows its own error; start.html is a dead end).
-    // null means the fetch never gave us a confirmed number; 0 means a real empty list.
-    const orgSet = new Set(orgs.map((o) => o.id));
-    let projectCount: number | null = null;
-    {
-      const ctrl = new AbortController();
-      const tId  = setTimeout(() => ctrl.abort(), 8_000);
-      try {
-        const got = await fetch(PROJECTS, {
-          headers: { Authorization: `Bearer ${token.access_token}` },
-          signal:  ctrl.signal,
-        });
-        if (got.ok) {
-          const list = await got.json();
-          if (Array.isArray(list)) {
-            projectCount = list.filter(
-              (p) => p && typeof p.organization_id === "string" && orgSet.has(p.organization_id),
-            ).length;
-          }
-        } else {
-          console.error("[connect-supabase] project count fetch failed", got.status);
-        }
-      } catch (err) {
-        console.error("[connect-supabase] project count fetch threw", err);
-      } finally {
-        clearTimeout(tId);
-      }
-    }
-
-    const landingPage = projectCount === 0
-      ? `${SITE_BASE}/start.html?hand=${handoff}`
-      : `${SITE_BASE}/pick.html?hand=${handoff}`;
+    const landingPage = `${SITE_BASE}/start.html?hand=${handoff}`;
 
     // Handoff confirmed. Retire older sessions now — doing it here (not inside
     // signin_who) means a failed handoff leaves the customer's prior sessions live.

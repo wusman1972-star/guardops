@@ -598,7 +598,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         try { localStorage.setItem('guardops_signin', JSON.stringify(result.data)); } catch(e){}
         var gort; try { gort = sessionStorage.getItem('guardops_returnTo'); } catch(e){}
         if (gort) { try { sessionStorage.removeItem('guardops_returnTo'); } catch(e){} var dest = safeReturn(gort); if (dest) { location.href = dest; return; } }
-        location.href = '/pick.html';
+        location.href = '/start.html';
       } else {
         console.error('[guardops] handoff redemption failed', result.data && result.data.why);
       }
