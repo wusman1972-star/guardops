@@ -82,6 +82,12 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 /* Mobile: hide grade label and time to prevent overflow */
 @media (max-width:540px){.mod-ns{display:none}.mod-time{display:none}}
 
+/* Drag-and-drop reorder */
+.mod-row[draggable="true"]{cursor:grab}
+.mod-row.dnd-dragging{opacity:.35}
+.mod-row.dnd-over-top{border-top:2px solid rgba(143,166,192,.55)}
+.mod-row.dnd-over-bot{border-bottom:2px solid rgba(143,166,192,.55)}
+
 </style>
 </head>
 <body>
@@ -268,7 +274,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         holes = '<ul class="mod-holes">' + holes + '</ul>';
       }
       var da = agreed ? ' disabled' : '';
-      html += '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '">' +
+      html += '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '"' + (!agreed ? ' draggable="true"' : '') + '>' +
         '<div class="mod-main">' +
           '<span class="mod-num">' + modNum(i) + '</span>' +
           '<div class="mod-text-wrap">' +
@@ -524,6 +530,139 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       }
     } catch(e){}
   }
+
+  /* ── Drag-and-drop reorder ──────────────────────────────────────────── */
+  var dndFrom = -1;
+  var dndTouch = {from:-1,startX:0,startY:0,active:false,lastTo:-1,lastAfter:false};
+
+  function rowAtY(y) {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (y >= r.top && y <= r.bottom) return rows[i];
+    }
+    return null;
+  }
+
+  function clearOverIndicators() {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('dnd-over-top','dnd-over-bot');
+  }
+
+  function clearAllDnd() {
+    var rows = document.querySelectorAll('#module-list .mod-row');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('dnd-dragging','dnd-over-top','dnd-over-bot');
+  }
+
+  function moveMod(from, to, after) {
+    if (from === to) return;
+    var item = modules.splice(from, 1)[0];
+    var adj = from < to ? to - 1 : to;
+    var dest = after ? adj + 1 : adj;
+    dest = Math.max(0, Math.min(dest, modules.length));
+    modules.splice(dest, 0, item);
+    renderModules();
+  }
+
+  var modList = document.getElementById('module-list');
+
+  modList.addEventListener('dragstart', function(e) {
+    if (agreed) { e.preventDefault(); return; }
+    if (e.target.closest('input,textarea,button')) { e.preventDefault(); return; }
+    var row = e.target.closest('.mod-row');
+    if (!row) { e.preventDefault(); return; }
+    dndFrom = parseInt(row.dataset.idx, 10);
+    row.classList.add('dnd-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(dndFrom));
+  });
+
+  modList.addEventListener('dragend', function() {
+    dndFrom = -1;
+    clearAllDnd();
+  });
+
+  modList.addEventListener('dragover', function(e) {
+    if (agreed || dndFrom < 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    var row = e.target.closest('.mod-row');
+    if (!row) return;
+    clearOverIndicators();
+    var toIdx = parseInt(row.dataset.idx, 10);
+    if (toIdx === dndFrom) return;
+    var rect = row.getBoundingClientRect();
+    row.classList.add(e.clientY >= rect.top + rect.height / 2 ? 'dnd-over-bot' : 'dnd-over-top');
+  });
+
+  modList.addEventListener('dragleave', function(e) {
+    if (!modList.contains(e.relatedTarget)) clearOverIndicators();
+  });
+
+  modList.addEventListener('drop', function(e) {
+    if (agreed || dndFrom < 0) return;
+    e.preventDefault();
+    var row = e.target.closest('.mod-row');
+    if (!row) { dndFrom = -1; clearAllDnd(); return; }
+    var toIdx = parseInt(row.dataset.idx, 10);
+    var rect = row.getBoundingClientRect();
+    var after = e.clientY >= rect.top + rect.height / 2;
+    var from = dndFrom;
+    dndFrom = -1;
+    clearAllDnd();
+    moveMod(from, toIdx, after);
+  });
+
+  modList.addEventListener('touchstart', function(e) {
+    if (agreed) return;
+    if (e.target.closest('input,textarea,button')) return;
+    var row = e.target.closest('.mod-row');
+    if (!row) return;
+    var t = e.touches[0];
+    dndTouch.from = parseInt(row.dataset.idx, 10);
+    dndTouch.startX = t.clientX;
+    dndTouch.startY = t.clientY;
+    dndTouch.active = false;
+    dndTouch.lastTo = -1;
+  }, {passive: true});
+
+  modList.addEventListener('touchmove', function(e) {
+    if (agreed || dndTouch.from < 0) return;
+    var t = e.touches[0];
+    var dy = Math.abs(t.clientY - dndTouch.startY);
+    var dx = Math.abs(t.clientX - dndTouch.startX);
+    if (!dndTouch.active) {
+      if (dy < 10) return;
+      if (dx > dy) { dndTouch.from = -1; return; }
+      dndTouch.active = true;
+    }
+    e.preventDefault();
+    clearOverIndicators();
+    var fromRow = document.querySelector('#module-list .mod-row[data-idx="' + dndTouch.from + '"]');
+    if (fromRow) fromRow.classList.add('dnd-dragging');
+    var targetRow = rowAtY(t.clientY);
+    if (!targetRow) return;
+    var toIdx = parseInt(targetRow.dataset.idx, 10);
+    if (toIdx === dndTouch.from) return;
+    var rect = targetRow.getBoundingClientRect();
+    var after = t.clientY >= rect.top + rect.height / 2;
+    dndTouch.lastTo = toIdx;
+    dndTouch.lastAfter = after;
+    targetRow.classList.add(after ? 'dnd-over-bot' : 'dnd-over-top');
+  }, {passive: false});
+
+  modList.addEventListener('touchend', function() {
+    if (!dndTouch.active || dndTouch.from < 0) { dndTouch.from = -1; dndTouch.active = false; return; }
+    var from = dndTouch.from; var to = dndTouch.lastTo; var after = dndTouch.lastAfter;
+    dndTouch.from = -1; dndTouch.active = false; dndTouch.lastTo = -1;
+    clearAllDnd();
+    if (to >= 0 && to !== from) moveMod(from, to, after);
+  });
+
+  modList.addEventListener('touchcancel', function() {
+    dndTouch.from = -1; dndTouch.active = false; dndTouch.lastTo = -1;
+    clearAllDnd();
+  });
 
   loadPlan();
   updateButtons();
