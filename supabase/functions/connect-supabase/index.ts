@@ -234,6 +234,10 @@ Deno.serve(async (req) => {
     }
 
     const pass = (pickData as Record<string, unknown>).pass as string | undefined;
+    if (!pass) {
+      console.error("[connect-supabase] pick_token_consume_and_make returned ok:true but no pass");
+      return json({ ok: false, why: "sign-in returned no pass" });
+    }
     return json({ ok: true, customer_id, account_id, pick: pickCode, projects, pass });
   }
 
