@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, follow">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <title>GuardOps - What the AI did</title>
 <meta name="description" content="See what your AI actually did - what was built, what was missed, what was added, and what was deleted.">
 <link rel="canonical" href="https://guardops.getflowops.app/readout/">
@@ -16,7 +17,6 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="/favicon.svg">
 <meta name="theme-color" content="#0A0A0C">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
 /* kept for notConnected / showRefused */
@@ -485,6 +485,28 @@ body.proof-mode .proof-only{display:block}
 
   function onNetError(){
     document.getElementById('root').innerHTML='<p class="summary">Could not load the report. Please try again.</p>';
+  }
+
+  // share-link path: code lives in location.hash so it never reaches a server
+  // log or a referrer header. Fall through to the signed-in path when absent.
+  var shareCode=location.hash?location.hash.slice(1):'';
+  if(shareCode){
+    fetch(BASE+'/rest/v1/rpc/share_open',{
+      method:'POST',
+      headers:{'apikey':APIKEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_code:shareCode})
+    }).then(function(res){
+      if(!res.ok){onNetError();return null;}
+      return res.json();
+    }).then(function(data){
+      if(!data)return;
+      if(!data.length){
+        document.getElementById('root').innerHTML='<p class="summary">This link is not valid or has been revoked.</p>';
+        return;
+      }
+      render(data);
+    }).catch(onNetError);
+    return;
   }
 
   if(pass){
