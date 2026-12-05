@@ -12,52 +12,27 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
-  .all-bar{
-    position:sticky;top:0;z-index:100;background:var(--bg);
-    border-bottom:1px solid var(--rule);
-    display:flex;align-items:stretch;
-  }
-  .all-tabs{
-    display:flex;flex:1;overflow-x:auto;min-width:0;
-    scrollbar-width:none;
-  }
-  .all-tabs::-webkit-scrollbar{display:none}
-  .all-tab{
-    white-space:nowrap;flex-shrink:0;
-    padding:.72rem 1rem;
-    font-family:inherit;font-size:.84rem;font-weight:300;
-    color:var(--ink-soft);background:transparent;
-    border:none;border-bottom:2px solid transparent;
-    cursor:pointer;margin-bottom:-1px;line-height:1.4;
-  }
-  .all-tab:hover{color:var(--ink)}
-  .all-tab.active{color:var(--ink);border-bottom-color:var(--ink)}
-  .all-step{
-    flex-shrink:0;
-    padding:.72rem .9rem;
-    font-family:inherit;font-size:.84rem;font-weight:300;
-    color:var(--ink-soft);background:transparent;
-    border:none;cursor:pointer;line-height:1.4;
-    white-space:nowrap;
-  }
-  .all-step:hover{color:var(--ink)}
-  .all-step:disabled{opacity:.28;cursor:default}
-
-  .all-panel{display:none}
-  .all-panel.active{display:block}
-
-  .all-info{
+  .all-meta{
     max-width:46rem;margin:0 auto;
-    padding:1.1rem clamp(1rem,3.5vw,2rem) .5rem;
-    display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1.4rem;
+    padding:1.4rem clamp(1rem,3.5vw,2rem) .9rem;
   }
-  .all-pname{font-size:.95rem;font-weight:400}
-  .all-url{font-family:var(--mono);font-size:.78rem;color:var(--ink-soft)}
-
-  .all-frame-wrap{width:100%;overflow:hidden}
-  .all-frame-wrap iframe{
-    display:block;width:100%;border:none;overflow:hidden;
-    height:400px;
+  .all-label{
+    font-size:.72rem;font-weight:400;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 .35rem;
+  }
+  .all-addr{
+    font-family:var(--mono);font-size:.78rem;
+    color:var(--ink-soft);text-decoration:none;
+    border-bottom:1px solid var(--rule);
+    display:inline-block;
+  }
+  .all-addr:hover{color:var(--ink);border-bottom-color:var(--ink)}
+  .all-frame{
+    display:block;width:100%;border:none;height:1400px;
+  }
+  .all-rule{
+    border:none;border-top:1px solid var(--rule);margin:0;
   }
 </style>
 </head>
@@ -77,13 +52,35 @@
   </div>
 </nav>
 
-<div class="all-bar">
-  <button class="all-step" id="btn-prev" disabled aria-label="Previous page">← Prev</button>
-  <div class="all-tabs" role="tablist" id="tabs"></div>
-  <button class="all-step" id="btn-next" aria-label="Next page">Next →</button>
+<div class="all-meta">
+  <p class="all-label">Front</p>
+  <a class="all-addr" href="https://guardops.getflowops.app/" target="_blank" rel="noopener noreferrer">guardops.getflowops.app/</a>
 </div>
+<iframe class="all-frame" src="/" title="Front" scrolling="no"></iframe>
 
-<div id="panels"></div>
+<hr class="all-rule">
+
+<div class="all-meta">
+  <p class="all-label">Pricing</p>
+  <a class="all-addr" href="https://guardops.getflowops.app/pricing.html" target="_blank" rel="noopener noreferrer">guardops.getflowops.app/pricing.html</a>
+</div>
+<iframe class="all-frame" src="/pricing.html" title="Pricing" scrolling="no"></iframe>
+
+<hr class="all-rule">
+
+<div class="all-meta">
+  <p class="all-label">Log in</p>
+  <a class="all-addr" href="https://guardops.getflowops.app/start.html" target="_blank" rel="noopener noreferrer">guardops.getflowops.app/start.html</a>
+</div>
+<iframe class="all-frame" src="/start.html" title="Log in" scrolling="no"></iframe>
+
+<hr class="all-rule">
+
+<div class="all-meta">
+  <p class="all-label">Report</p>
+  <a class="all-addr" href="https://guardops.getflowops.app/readout/" target="_blank" rel="noopener noreferrer">guardops.getflowops.app/readout/</a>
+</div>
+<iframe class="all-frame" src="/readout/" title="Report" scrolling="no"></iframe>
 
 <div class="wrap">
   <footer class="mkt-footer">
@@ -96,150 +93,5 @@
     <span>© 2026 GuardOps.</span>
   </footer>
 </div>
-
-<script>
-(function () {
-  var PAGES = [
-    { label: '1 Front page',  path: '/index.html',   pub: 'https://guardops.getflowops.app/' },
-    { label: '2 Pricing',     path: '/pricing.html', pub: 'https://guardops.getflowops.app/pricing.html' },
-    { label: '3 Log in',      path: '/start.html',   pub: 'https://guardops.getflowops.app/start.html' },
-    { label: '4 Report',      path: '/readout/',     pub: 'https://guardops.getflowops.app/readout/' }
-  ];
-
-  var cb = Date.now();
-  var N = PAGES.length;
-  var cur = 0;
-  var iframes = [];
-  var ros = [];
-
-  function cbSrc(path) {
-    var parts = path.split('#');
-    var base = parts[0];
-    var hash = parts[1] ? '#' + parts[1] : '';
-    var sep = base.indexOf('?') >= 0 ? '&' : '?';
-    return base + sep + '_cb=' + cb + hash;
-  }
-
-  function fitFrame(fr) {
-    try {
-      var doc = fr.contentDocument || fr.contentWindow.document;
-      if (!doc || !doc.documentElement) return;
-      fr.style.height = '1px';
-      var h = Math.max(
-        doc.documentElement.scrollHeight,
-        doc.body ? doc.body.scrollHeight : 0
-      );
-      fr.style.height = (h > 0 ? h : 400) + 'px';
-    } catch (e) {}
-  }
-
-  function loadFrame(i) {
-    var fr = iframes[i];
-    if (fr.getAttribute('data-loaded')) return;
-    fr.setAttribute('data-loaded', '1');
-    fr.src = cbSrc(PAGES[i].path);
-    fr.addEventListener('load', function () {
-      fitFrame(fr);
-      try {
-        var doc = fr.contentDocument || fr.contentWindow.document;
-        if (doc.fonts) doc.fonts.ready.then(function () { fitFrame(fr); });
-        if (ros[i]) ros[i].disconnect();
-        var ro = new ResizeObserver(function () { fitFrame(fr); });
-        ro.observe(doc.documentElement);
-        ros[i] = ro;
-      } catch (e) {}
-    });
-  }
-
-  function switchTo(i) {
-    var prev = document.getElementById('panel-' + cur);
-    prev.classList.remove('active');
-    prev.style.display = 'none';
-    document.getElementById('tab-' + cur).classList.remove('active');
-    document.getElementById('tab-' + cur).setAttribute('aria-selected', 'false');
-    cur = i;
-    var next = document.getElementById('panel-' + cur);
-    next.classList.add('active');
-    next.style.display = 'block';
-    document.getElementById('tab-' + cur).classList.add('active');
-    document.getElementById('tab-' + cur).setAttribute('aria-selected', 'true');
-    document.getElementById('btn-prev').disabled = cur === 0;
-    document.getElementById('btn-next').disabled = cur === N - 1;
-    window.scrollTo(0, 0);
-    loadFrame(cur);
-  }
-
-  var tabsEl = document.getElementById('tabs');
-  var panelsEl = document.getElementById('panels');
-
-  PAGES.forEach(function (page, i) {
-    var tab = document.createElement('button');
-    tab.id = 'tab-' + i;
-    tab.className = 'all-tab' + (i === 0 ? ' active' : '');
-    tab.textContent = page.label;
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
-    tab.addEventListener('click', function () { if (cur !== i) switchTo(i); });
-    tabsEl.appendChild(tab);
-
-    var panel = document.createElement('div');
-    panel.id = 'panel-' + i;
-    panel.className = 'all-panel' + (i === 0 ? ' active' : '');
-    panel.style.display = i === 0 ? 'block' : 'none';
-    panel.setAttribute('role', 'tabpanel');
-
-    var info = document.createElement('div');
-    info.className = 'all-info';
-    info.innerHTML =
-      '<span class="all-pname">' + page.label + '</span>' +
-      '<span class="all-url">' + page.pub + '</span>' +
-      '<a class="lnk" href="' + page.pub + '" target="_blank" rel="noopener noreferrer">Open</a>';
-
-    var wrap = document.createElement('div');
-    wrap.className = 'all-frame-wrap';
-
-    var fr = document.createElement('iframe');
-    fr.id = 'frame-' + i;
-    fr.title = page.label;
-    fr.setAttribute('scrolling', 'no');
-    fr.style.cssText = 'display:block;width:100%;border:none;overflow:hidden;height:400px';
-
-    iframes.push(fr);
-    ros.push(null);
-
-    wrap.appendChild(fr);
-    panel.appendChild(info);
-    panel.appendChild(wrap);
-    panelsEl.appendChild(panel);
-  });
-
-  document.getElementById('btn-prev').addEventListener('click', function () {
-    if (cur > 0) switchTo(cur - 1);
-  });
-  document.getElementById('btn-next').addEventListener('click', function () {
-    if (cur < N - 1) switchTo(cur + 1);
-  });
-
-  loadFrame(0);
-
-  var _lastRefresh = 0;
-  function refreshAll() {
-    var now = Date.now();
-    if (now - _lastRefresh < 2000) return;
-    _lastRefresh = now;
-    cb = now;
-    for (var i = 0; i < N; i++) {
-      var fr = iframes[i];
-      if (fr.getAttribute('data-loaded')) {
-        fr.src = cbSrc(PAGES[i].path);
-      }
-    }
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') refreshAll();
-  });
-  window.addEventListener('focus', refreshAll);
-}());
-</script>
 </body>
 </html>
