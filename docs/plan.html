@@ -179,6 +179,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
   var nextId  = 0;
   var lockGen = 0; /* incremented to discard stale server-lock responses */
 
+  function userChanged() { userTouched = true; lockGen++; }
+
   function newMod(text) { return {id: ++nextId, text: text, grade: null}; }
 
   function esc(s) {
@@ -364,6 +366,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
     if (!btn) return;
     var idx = parseInt(btn.dataset.idx, 10);
     var action = btn.dataset.action;
+    userChanged();
     if (action === 'del') {
       modules.splice(idx, 1);
       renderModules();
@@ -385,6 +388,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
     if (agreed) return;
     var inp = e.target.closest('.mod-text');
     if (!inp) return;
+    userChanged();
     var idx = parseInt(inp.dataset.idx, 10);
     if (!isNaN(idx) && modules[idx]) { modules[idx].text = inp.value; savePlan(); updateButtons(); }
   });
@@ -395,6 +399,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
     var ta = document.getElementById('plan-input');
     var lines = splitPlanInput(ta.value);
     if (!lines.length) return;
+    userChanged();
     for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
     ta.value = '';
     try { localStorage.removeItem('guardops_draft'); } catch(e) {}
@@ -419,6 +424,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
         .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+[\.\s]+/, '').trim(); })
         .filter(Boolean);
       if (!lines.length) { alert('No usable lines found in that file.'); return; }
+      userChanged();
       for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
       renderModules();
     };
@@ -653,6 +659,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
 
   function moveMod(from, to, after) {
     if (from === to) return;
+    userChanged();
     var item = modules.splice(from, 1)[0];
     var adj  = from < to ? to - 1 : to;
     var dest = Math.max(0, Math.min(after ? adj + 1 : adj, modules.length));
