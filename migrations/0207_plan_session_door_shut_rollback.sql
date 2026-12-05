@@ -1,0 +1,5 @@
+-- Board 13035 rollback — intentional no-op.
+-- A safe rollback cannot re-grant PUBLIC/anon/authenticated (re-opens the hole).
+-- Cannot restore the 2-arg overloads without reintroducing the ambiguous-call path.
+-- The edge handler sends three arguments; the surviving 3-arg signatures in both
+-- schemas handle all production traffic without interruption.
