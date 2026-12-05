@@ -310,22 +310,18 @@ Deno.serve(async (req) => {
   }
 
   // ── PLAN ───────────────────────────────────────────────────────────────────
-  // Takes the pass, customer_id, database_id, and ordered item texts.
-  // Validates the pass, starts a job, and files the plan items in one call.
+  // Takes the pass, customer_id, and ordered item texts.
+  // A database is not required: the plan is scoped to the signed-in account.
   if (leg === "plan") {
-    // ── GET: check whether a plan was already filed for this database ──────────
+    // ── GET: check whether a plan was already filed for this account ──────────
     if (req.method === "GET") {
-      const pass         = url.searchParams.get("pass") ?? "";
-      const customer_id  = parseInt(url.searchParams.get("customer_id") ?? "", 10);
-      const database_id  = parseInt(url.searchParams.get("database_id") ?? "", 10);
+      const pass        = url.searchParams.get("pass") ?? "";
+      const customer_id = parseInt(url.searchParams.get("customer_id") ?? "", 10);
       if (pass.length < 16) return json({ ok: false, why: "missing pass" }, 400);
-      if (!Number.isFinite(customer_id) || !Number.isFinite(database_id)) {
-        return json({ ok: false, why: "missing ids" }, 400);
-      }
+      if (!Number.isFinite(customer_id)) return json({ ok: false, why: "missing customer_id" }, 400);
       const { data: planData, error: planErr } = await clean.rpc("plan_get", {
         p_pass:        pass,
         p_customer_id: customer_id,
-        p_database_id: database_id,
       });
       if (planErr) {
         console.error("[connect-supabase] plan_get failed", planErr.message);
@@ -335,24 +331,21 @@ Deno.serve(async (req) => {
     }
     if (req.method !== "POST") return json({ ok: false, why: "GET or POST only" }, 405);
 
-    let body: { pass?: unknown; customer_id?: unknown; database_id?: unknown; items?: unknown };
+    let body: { pass?: unknown; customer_id?: unknown; items?: unknown };
     try {
       const raw = await req.json();
       if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
         return json({ ok: false, why: "invalid body" }, 400);
       }
-      body = raw as { pass?: unknown; customer_id?: unknown; database_id?: unknown; items?: unknown };
+      body = raw as { pass?: unknown; customer_id?: unknown; items?: unknown };
     } catch { return json({ ok: false, why: "invalid body" }, 400); }
 
-    const { pass, customer_id, database_id, items } = body;
+    const { pass, customer_id, items } = body;
     if (!pass || typeof pass !== "string" || pass.length < 16) {
       return json({ ok: false, why: "missing pass" }, 400);
     }
     if (typeof customer_id !== "number") {
       return json({ ok: false, why: "missing customer_id" }, 400);
-    }
-    if (typeof database_id !== "number") {
-      return json({ ok: false, why: "missing database_id" }, 400);
     }
     if (!Array.isArray(items) || items.length === 0 ||
         (items as unknown[]).some((i) => typeof i !== "string")) {
@@ -360,10 +353,9 @@ Deno.serve(async (req) => {
     }
 
     const { data: planData, error: planErr } = await clean.rpc("plan_lock", {
-      p_pass:         pass,
-      p_customer_id:  customer_id,
-      p_database_id:  database_id,
-      p_items:        items as string[],
+      p_pass:        pass,
+      p_customer_id: customer_id,
+      p_items:       items as string[],
     });
     if (planErr) {
       console.error("[connect-supabase] plan_lock failed", planErr.message);

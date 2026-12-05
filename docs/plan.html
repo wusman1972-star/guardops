@@ -23,13 +23,11 @@ html,body{overflow-x:hidden}
 a{text-decoration:none;transition:color .2s ease}
 a:hover{color:#EAF3FF}
 .field{font-family:inherit;font-size:1.0625rem;font-weight:300;width:100%;box-sizing:border-box;min-height:52px;padding:0.9rem 1rem;border-radius:2px;background:transparent;border:1px solid rgba(143,166,192,.3);color:#EAF3FF}
-textarea.field{line-height:1.7;resize:vertical}
-textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
-.small{font-size:1rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)}
-.rule{border-top:1px solid rgba(143,166,192,.14)}
+textarea.field{line-height:1.7;resize:none}
+textarea.field:disabled{opacity:.55;cursor:not-allowed}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#plan-input{max-width:none;min-height:52px;max-height:30rem;overflow-y:auto;resize:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#plan-input{max-width:none;min-height:52px;max-height:30rem;overflow-y:auto}
 .plan-label{font-family:var(--mono);font-size:0.75rem;letter-spacing:0.22em;color:rgba(143,166,192,.55);margin:1rem 0 0.5rem;display:none}
 .mod-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
 .mod-row{background:var(--card);border-radius:2px;border:1px solid var(--rule);overflow:hidden}
@@ -40,33 +38,20 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 .mod-text:focus{border-bottom-color:rgba(143,166,192,.35)}
 .mod-text:disabled{cursor:default;opacity:1}
 .mod-meta{font-family:var(--mono);font-size:0.75rem;color:var(--ink-soft);display:flex;align-items:center;gap:0.55rem;flex:0 0 auto;white-space:nowrap}
-.mod-grade{font-size:0.8125rem}
 .mod-ns{color:rgba(143,166,192,.45);font-size:0.72rem}
-.grade-grey{color:rgba(143,166,192,.4)}
-.grade-kept{color:var(--kept)}
-.grade-extra{color:var(--extra)}
-.grade-found{color:var(--found)}
-.mod-ev{color:var(--ink-soft);text-decoration:none;border-bottom:1px solid var(--rule)}
-.mod-ev:hover{color:var(--ink)}
 .mod-ctrl{display:flex;align-items:center;gap:0.1rem;flex:0 0 auto}
 .mod-btn{background:transparent;border:none;color:var(--ink-faint);cursor:pointer;font-size:0.875rem;padding:0.2rem 0.3rem;border-radius:2px;line-height:1;transition:color .15s}
 .mod-btn:hover:not(:disabled){color:var(--ink)}
 .mod-btn:disabled{opacity:.2;cursor:default}
 .mod-del:hover:not(:disabled){color:var(--found)}
-.mod-holes{list-style:none;padding:0 0.6rem 0.45rem 3.3rem;margin:0;display:flex;flex-direction:column;gap:0.2rem}
-.mod-holes:empty{display:none}
-.mod-hole{font-size:0.875rem;line-height:1.55;color:var(--found)}
-.mod-hole::before{content:'↳ ';font-family:var(--mono);opacity:.7}
-.plan-actions{display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
-.plan-actions .btn{font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem}
-#plan-lock-hint{display:none;font-family:var(--mono);font-size:0.8rem;color:rgba(143,166,192,.5);margin-top:0.5rem}
-@media (max-width:540px){.mod-ns{display:none}.mod-time{display:none}}
 .mod-grip{display:flex;align-items:center;justify-content:center;width:16px;flex:0 0 16px;cursor:grab;color:rgba(143,166,192,.35);touch-action:none;align-self:stretch}
 .mod-grip:active{cursor:grabbing}
 .mod-grip>svg{pointer-events:none;display:block}
 .mod-row.dnd-dragging{opacity:.35}
 .mod-row.dnd-over-top{border-top:2px solid rgba(143,166,192,.55)}
 .mod-row.dnd-over-bot{border-bottom:2px solid rgba(143,166,192,.55)}
+.plan-actions{display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.plan-actions .btn{font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem}
 </style>
 </head>
 <body>
@@ -97,19 +82,21 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       <p id="plan-label" class="plan-label">THE PLAN</p>
       <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
-      <p id="plan-lock-hint">Plan locked. Click Change plan above to edit it.</p>
+      <p id="plan-lock-hint" style="display:none;font-family:var(--mono);font-size:0.8rem;color:rgba(143,166,192,.5);margin-top:0.5rem">Plan locked. Click Change plan above to edit it.</p>
 
       <div class="plan-actions">
-        <button id="add-mod" class="btn" type="button">Add a line</button>
+        <button id="add-mod"     class="btn" type="button">Add a line</button>
         <button id="import-plan" class="btn" type="button">Import a plan file</button>
         <button id="export-plan" class="btn" type="button">Export a plan</button>
-        <button id="agree-plan" class="btn" type="button">Lock the plan</button>
-        <button id="connect-db" class="btn" type="button">Connect the database you want watched</button>
+        <button id="agree-plan"  class="btn" type="button">Lock the plan</button>
+        <button id="connect-db"  class="btn" type="button">Connect the database you want watched</button>
       </div>
+
       <div id="db-pick" style="display:none;margin-top:1rem">
         <div id="db-pick-list" style="display:flex;flex-wrap:wrap;gap:0.5rem"></div>
         <p id="db-pick-msg" style="display:none;font-size:0.9375rem;font-weight:300;color:rgba(234,243,255,.72);margin:0.5rem 0 0"></p>
       </div>
+
       <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
       <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt. &mdash; <a id="download-plan" href="#" style="color:inherit;border-bottom:1px solid rgba(143,166,192,.3)">or download it as a file</a></p>
     </div>
@@ -129,9 +116,10 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
-  var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
-  var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
+  var URL_       = 'https://mfysxqhediepzohzhufp.supabase.co';
+  var KEY_       = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var CONNECT_FN = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase';
+  var SIGNIN_START = CONNECT_FN + '/start';
   var sb;
   try {
     sb = window.supabase.createClient(URL_, KEY_);
@@ -162,16 +150,13 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       loadPlan();
       checkServerLock();
       updateButtons();
-      if (_handCode) { connectHandoff(_handCode); }
+      if (_handCode) { var _hc = _handCode; _handCode = null; connectHandoff(_hc); }
     }
   }
 
   sb.auth.onAuthStateChange(function(event, session) {
-    if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') { return; }
-    if (session) {
-      showIn();
-      return;
-    }
+    if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
+    if (session) { showIn(); return; }
     window.location.href = '/start.html';
   });
 
@@ -192,10 +177,9 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   var modules = [];
   var agreed  = false;
   var nextId  = 0;
+  var lockGen = 0; /* incremented to discard stale server-lock responses */
 
-  function newMod(text) {
-    return {id: ++nextId, text: text, grade: null, time: null, holes: [], evidence: null};
-  }
+  function newMod(text) { return {id: ++nextId, text: text, grade: null}; }
 
   function esc(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -227,9 +211,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         if (s.charAt(0) === '[') {
           try {
             var arr = JSON.parse(s);
-            if (Array.isArray(arr) && arr.length) {
-              lines = arr.map(String).filter(Boolean);
-            }
+            if (Array.isArray(arr) && arr.length) lines = arr.map(String).filter(Boolean);
           } catch(je) {
             lines = s.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
           }
@@ -242,39 +224,55 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         }
       }
     } catch(e){}
+    /* restore any draft that was saved before a connect flow */
     try {
       var _draft = localStorage.getItem('guardops_draft');
       if (_draft) {
-        var _dta2 = document.getElementById('plan-input');
-        if (_dta2) { _dta2.value = _draft; autoGrow(_dta2); }
+        var _dta = document.getElementById('plan-input');
+        if (_dta) { _dta.value = _draft; autoGrow(_dta); }
         localStorage.removeItem('guardops_draft');
       }
     } catch(e) {}
   }
 
+  /* ask the server for the latest locked plan.
+     guards:
+       gen === lockGen    — discard if a newer request has started
+       !agreed            — don't overwrite a plan already locked in this session
+       !userTouched       — don't overwrite anything the user typed
+       !modules.length    — don't overwrite rows already on screen                */
   function checkServerLock() {
     var _signin = gsSignin();
-    var _dbRec; try { var _dbs = localStorage.getItem('guardops_registered_db'); _dbRec = _dbs ? JSON.parse(_dbs) : null; } catch(e) { _dbRec = null; }
-    if (!_signin || !_signin.pass || !_signin.customer_id || !_dbRec || !_dbRec.database_id) return;
+    if (!_signin || !_signin.pass || !_signin.customer_id) return;
+    if (agreed || modules.length || userTouched) return;
+    var gen = ++lockGen;
     fetch(CONNECT_FN + '/plan'
-      + '?pass=' + encodeURIComponent(_signin.pass)
-      + '&customer_id=' + encodeURIComponent(_signin.customer_id)
-      + '&database_id=' + encodeURIComponent(_dbRec.database_id))
+      + '?pass='        + encodeURIComponent(_signin.pass)
+      + '&customer_id=' + encodeURIComponent(_signin.customer_id))
       .then(function(r) { return r.json(); })
       .then(function(data) {
-        if (!data.ok || !data.locked || agreed || userTouched) return;
+        if (gen !== lockGen) return;
+        if (!data.ok || !data.locked || agreed || userTouched || modules.length) return;
         if (Array.isArray(data.items) && data.items.length) {
           modules = data.items.map(function(t) { return newMod(String(t)); });
+          agreed = true;
+          setLocked(true);
+          renderModules();
+          var btn = document.getElementById('agree-plan');
+          if (btn) { btn.disabled = false; btn.textContent = 'Change plan'; }
+          updateButtons();
         }
-        agreed = true;
-        setLocked(true);
-        renderModules();
-        var btn = document.getElementById('agree-plan');
-        if (btn) { btn.disabled = false; btn.textContent = 'Change plan'; }
-        updateButtons();
       })
       .catch(function() {});
   }
+
+  var GRIP_SVG = '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">' +
+    '<circle cx="2.5" cy="3"  r="1.2" fill="currentColor"/>' +
+    '<circle cx="7.5" cy="3"  r="1.2" fill="currentColor"/>' +
+    '<circle cx="2.5" cy="8"  r="1.2" fill="currentColor"/>' +
+    '<circle cx="7.5" cy="8"  r="1.2" fill="currentColor"/>' +
+    '<circle cx="2.5" cy="13" r="1.2" fill="currentColor"/>' +
+    '<circle cx="7.5" cy="13" r="1.2" fill="currentColor"/></svg>';
 
   function renderModules() {
     var list = document.getElementById('module-list');
@@ -282,40 +280,28 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     var html = '';
     for (var i = 0; i < modules.length; i++) {
       var m  = modules[i];
-      var gc = m.grade === 'kept' ? ' grade-kept'
-             : m.grade === 'extra' ? ' grade-extra'
-             : m.grade === 'found' ? ' grade-found'
-             : ' grade-grey';
-      var nsSpan = m.grade ? '' : '<span class="mod-ns">not started</span>';
-      var evLink = m.evidence ? '<a class="mod-ev" href="' + esc(m.evidence) + '">See the evidence</a>' : '';
-      var holes  = '';
-      if (m.holes && m.holes.length) {
-        for (var h = 0; h < m.holes.length; h++) {
-          holes += '<li class="mod-hole">' + esc(m.holes[h]) + '</li>';
-        }
-        holes = '<ul class="mod-holes">' + holes + '</ul>';
-      }
+      var gc = m.grade === 'kept' ? ' grade-kept' : m.grade === 'extra' ? ' grade-extra' : m.grade === 'found' ? ' grade-found' : ' grade-grey';
       var da = agreed ? ' disabled' : '';
-      html += '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '">' +
-        '<div class="mod-main">' +
-          (!agreed ? '<span class="mod-grip" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.2" fill="currentColor"/><circle cx="7.5" cy="3" r="1.2" fill="currentColor"/><circle cx="2.5" cy="8" r="1.2" fill="currentColor"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/><circle cx="2.5" cy="13" r="1.2" fill="currentColor"/><circle cx="7.5" cy="13" r="1.2" fill="currentColor"/></svg></span>' : '') +
-          '<span class="mod-num">' + modNum(i) + '</span>' +
-          '<div class="mod-text-wrap">' +
-            '<input class="mod-text" type="text" value="' + esc(m.text) + '" aria-label="Module ' + modNum(i) + '" data-idx="' + i + '"' + da + '>' +
+      html +=
+        '<li class="mod-row" data-id="' + m.id + '" data-idx="' + i + '">' +
+          '<div class="mod-main">' +
+            (!agreed ? '<span class="mod-grip" aria-hidden="true">' + GRIP_SVG + '</span>' : '') +
+            '<span class="mod-num">' + modNum(i) + '</span>' +
+            '<div class="mod-text-wrap">' +
+              '<input class="mod-text" type="text" value="' + esc(m.text) + '" aria-label="Module ' + modNum(i) + '" data-idx="' + i + '"' + da + '>' +
+            '</div>' +
+            '<div class="mod-meta">' +
+              '<span class="mod-grade' + gc + '">&#9679;</span>' +
+              (!m.grade ? '<span class="mod-ns">not started</span>' : '') +
+            '</div>' +
+            (!agreed ?
+              '<div class="mod-ctrl">' +
+                '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>' +
+                '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
+                '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove">&#215;</button>' +
+              '</div>'
+            : '') +
           '</div>' +
-          '<div class="mod-meta">' +
-            '<span class="mod-grade' + gc + '">&#9679;</span>' +
-            nsSpan +
-            '<span class="mod-time">' + (m.time ? esc(m.time) : '&mdash;') + '</span>' +
-            evLink +
-          '</div>' +
-          (!agreed ? '<div class="mod-ctrl">' +
-            '<button class="mod-btn" data-action="up" data-idx="' + i + '" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>' +
-            '<button class="mod-btn" data-action="dn" data-idx="' + i + '" type="button" aria-label="Move down"' + (i === modules.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
-            '<button class="mod-btn mod-del" data-action="del" data-idx="' + i + '" type="button" aria-label="Remove">&#215;</button>' +
-          '</div>' : '') +
-        '</div>' +
-        holes +
         '</li>';
     }
     list.innerHTML = html;
@@ -337,64 +323,66 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   function updateButtons() {
     var hasModules = modules.some(function(m){return m.text.trim();});
-    var agreeBtn   = document.getElementById('agree-plan');
+    var agreeBtn = document.getElementById('agree-plan');
     if (!agreed) agreeBtn.disabled = !hasModules;
     var exportBtn = document.getElementById('export-plan');
     if (exportBtn) exportBtn.disabled = !hasModules;
   }
 
-  document.getElementById('plan-input').addEventListener('keydown', function(e) {
-    if (agreed) return;
-    if (e.key !== 'Enter') return;
+  /* ── Textarea ── */
+  var ta_ = document.getElementById('plan-input');
+
+  ta_.addEventListener('keydown', function(e) {
+    if (agreed || e.key !== 'Enter') return;
     e.preventDefault();
     var lines = splitPlanInput(this.value);
     if (!lines.length) return;
-    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
     this.value = '';
     autoGrow(this);
     renderModules();
   });
 
-  document.getElementById('plan-input').addEventListener('paste', function(e) {
+  ta_.addEventListener('paste', function(e) {
     if (agreed) return;
     e.preventDefault();
     var text = (e.clipboardData || window.clipboardData).getData('text');
     if (!text) return;
-    var ta = this;
-    var s = ta.selectionStart, en = ta.selectionEnd;
-    ta.value = ta.value.substring(0, s) + text + ta.value.substring(en);
-    ta.selectionStart = ta.selectionEnd = s + text.length;
-    autoGrow(ta);
+    var s = this.selectionStart, en = this.selectionEnd;
+    this.value = this.value.substring(0, s) + text + this.value.substring(en);
+    this.selectionStart = this.selectionEnd = s + text.length;
+    autoGrow(this);
   });
 
-  document.getElementById('plan-input').addEventListener('input', function() { userTouched = true; autoGrow(this); });
+  ta_.addEventListener('input', function() { userTouched = true; autoGrow(this); });
 
-  document.getElementById('module-list').addEventListener('click', function(e) {
+  /* ── Module list ── */
+  var modList = document.getElementById('module-list');
+
+  modList.addEventListener('click', function(e) {
     if (agreed) return;
     var btn = e.target.closest('[data-action]');
     if (!btn) return;
-    var idx    = parseInt(btn.dataset.idx, 10);
+    var idx = parseInt(btn.dataset.idx, 10);
     var action = btn.dataset.action;
     if (action === 'del') {
       modules.splice(idx, 1);
       renderModules();
     } else if (action === 'up' && idx > 0) {
       var t = modules[idx]; modules[idx] = modules[idx-1]; modules[idx-1] = t;
-      var ul = document.getElementById('module-list');
-      var ur = ul.querySelectorAll('.mod-row');
-      ul.insertBefore(ur[idx], ur[idx - 1]);
+      var ul = modList.querySelectorAll('.mod-row');
+      modList.insertBefore(ul[idx], ul[idx - 1]);
       renumberRows();
     } else if (action === 'dn' && idx < modules.length - 1) {
       var t2 = modules[idx]; modules[idx] = modules[idx+1]; modules[idx+1] = t2;
-      var dl = document.getElementById('module-list');
-      var dr = dl.querySelectorAll('.mod-row');
+      var dr = modList.querySelectorAll('.mod-row');
       var ns = dr[idx + 2] || null;
-      if (ns) dl.insertBefore(dr[idx], ns); else dl.appendChild(dr[idx]);
+      if (ns) modList.insertBefore(dr[idx], ns); else modList.appendChild(dr[idx]);
       renumberRows();
     }
   });
 
-  document.getElementById('module-list').addEventListener('input', function(e) {
+  modList.addEventListener('input', function(e) {
     if (agreed) return;
     var inp = e.target.closest('.mod-text');
     if (!inp) return;
@@ -402,12 +390,13 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (!isNaN(idx) && modules[idx]) { modules[idx].text = inp.value; savePlan(); updateButtons(); }
   });
 
+  /* ── Add / Import ── */
   document.getElementById('add-mod').addEventListener('click', function() {
     if (agreed) return;
-    var ta    = document.getElementById('plan-input');
+    var ta = document.getElementById('plan-input');
     var lines = splitPlanInput(ta.value);
     if (!lines.length) return;
-    for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+    for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
     ta.value = '';
     autoGrow(ta);
     renderModules();
@@ -422,21 +411,21 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     var file = this.files && this.files[0];
     if (!file) return;
     this.value = '';
-    if (file.size > 1048576) { alert('That file is over 1 MB. Please use a smaller file.'); return; }
+    if (file.size > 1048576) { alert('That file is over 1 MB.'); return; }
     var reader = new FileReader();
     reader.onload = function(ev) {
       if (agreed) return;
-      var text  = ev.target.result || '';
-      var lines = text.split('\n')
+      var lines = (ev.target.result || '').split('\n')
         .map(function(l) { return l.replace(/^[\s#\-\*]+/, '').replace(/^\d+[\.\s]+/, '').trim(); })
         .filter(Boolean);
       if (!lines.length) { alert('No usable lines found in that file.'); return; }
-      for (var i = 0; i < lines.length; i++) { modules.push(newMod(lines[i])); }
+      for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
       renderModules();
     };
     reader.readAsText(file);
   });
 
+  /* ── Export / Download ── */
   function fallbackCopy(text, cb) {
     try {
       var ta = document.createElement('textarea');
@@ -450,7 +439,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   }
 
   document.getElementById('export-plan').addEventListener('click', function() {
-    var btn  = this;
+    var btn = this;
     var text = planText();
     function setLabel(label) {
       btn.textContent = label;
@@ -475,142 +464,143 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
   });
 
+  /* ── Lock / Change plan ──
+     Flush box first (line in box must join the plan, not be dropped).
+     No database required: only the signed-in account is needed.           */
   document.addEventListener('click', function(e) {
     var btn = e.target.closest('#agree-plan');
     if (!btn) return;
     if (!agreed) {
-      var ta  = document.getElementById('plan-input');
-      var val = ta.value.trim();
-      if (val) { modules.push(newMod(val)); ta.value = ''; }
-      var _signin = gsSignin();
-      var _dbRec; try { var _dbs = localStorage.getItem('guardops_registered_db'); _dbRec = _dbs ? JSON.parse(_dbs) : null; } catch(e) { _dbRec = null; }
-      if (!_signin || !_signin.pass || !_signin.customer_id || !_dbRec || !_dbRec.database_id) {
-        var _hint = document.getElementById('plan-lock-hint');
-        if (_hint) {
-          _hint.textContent = 'Plan not filed — connect the database first.';
-          _hint.style.display = 'block';
-          setTimeout(function() { _hint.style.display = 'none'; _hint.textContent = 'Plan locked. Click Change plan above to edit it.'; }, 4000);
-        }
-        return;
+      var ta = document.getElementById('plan-input');
+      var lines = splitPlanInput(ta.value);
+      if (lines.length) {
+        for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
+        ta.value = '';
+        autoGrow(ta);
       }
+      if (!modules.some(function(m){return m.text.trim();})) return;
+      renderModules();
+      var _signin = gsSignin();
+      if (!_signin || !_signin.pass || !_signin.customer_id) return;
       agreed = true;
       setLocked(true);
       renderModules();
-      var _items = modules.map(function(m){ return m.text; });
+      lockGen++; /* discard any in-flight checkServerLock */
       btn.disabled = true;
       btn.textContent = 'Filing…';
+      var _items = modules.map(function(m){ return m.text; });
       fetch(CONNECT_FN + '/plan', {
         method:  'POST',
         headers: {'Content-Type': 'application/json'},
-        body:    JSON.stringify({
-          pass:        _signin.pass,
-          customer_id: _signin.customer_id,
-          database_id: _dbRec.database_id,
-          items:       _items
-        }),
+        body:    JSON.stringify({pass: _signin.pass, customer_id: _signin.customer_id, items: _items})
       })
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (data.ok) {
-          btn.disabled = false;
-          btn.textContent = 'Change plan';
+          btn.disabled = false; btn.textContent = 'Change plan';
         } else {
-          agreed = false;
-          btn.disabled = false;
-          btn.textContent = 'Lock the plan';
-          setLocked(false);
-          renderModules();
+          agreed = false; btn.disabled = false; btn.textContent = 'Lock the plan'; setLocked(false); renderModules();
         }
       })
       .catch(function() {
-        agreed = false;
-        btn.disabled = false;
-        btn.textContent = 'Lock the plan';
-        setLocked(false);
-        renderModules();
+        agreed = false; btn.disabled = false; btn.textContent = 'Lock the plan'; setLocked(false); renderModules();
       });
     } else {
-      agreed = false;
-      setLocked(false);
-      renderModules();
-      btn.textContent = 'Lock the plan';
+      agreed = false; setLocked(false); renderModules(); btn.textContent = 'Lock the plan';
     }
   });
 
-  /* ── Supabase connect ── */
-  var SIGNIN_START = CONNECT_FN + '/start';
+  /* ── Connect DB ── */
   var _handCode = null;
   try { _handCode = new URLSearchParams(location.search).get('hand'); } catch(e) {}
   var _connectData = null;
 
+  function showPickMsg(msg) {
+    var el = document.getElementById('db-pick-msg');
+    if (el) { el.textContent = msg; el.style.display = ''; }
+  }
+  function hidePickMsg() {
+    var el = document.getElementById('db-pick-msg');
+    if (el) el.style.display = 'none';
+  }
+
+  /* save any textarea draft before entering the connect flow so it
+     survives the round-trip (bug: draft was lost on database connect)    */
   function connectHandoff(hand) {
-    var pickEl = document.getElementById('db-pick');
-    var msgEl  = document.getElementById('db-pick-msg');
-    if (pickEl) pickEl.style.display = '';
-    if (msgEl)  { msgEl.style.display = ''; msgEl.textContent = 'Reading your databases…'; }
+    var _ta = document.getElementById('plan-input');
+    if (_ta && _ta.value.trim()) {
+      try { localStorage.setItem('guardops_draft', _ta.value); } catch(e) {}
+    }
+    document.getElementById('db-pick').style.display = '';
+    showPickMsg('Reading your databases…');
     fetch(CONNECT_FN + '/projects', {
       method:  'POST',
       headers: {'Content-Type': 'application/json'},
       body:    JSON.stringify({hand: hand})
-    }).then(function(r) { return r.json(); })
+    })
+    .then(function(r) { return r.json(); })
     .then(function(data) {
-      if (!data.ok) {
-        if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Connection could not be completed. Please try the Connect button again.'; }
-        return;
-      }
+      if (!data.ok) { showPickMsg('Connection could not be completed. Please try Connect again.'); return; }
       _connectData = {pick: data.pick, customer_id: data.customer_id, pass: data.pass};
       var projects = data.projects || [];
-      if (projects.length === 1) {
-        connectPick(projects[0].ref, projects[0].name || projects[0].ref);
-        return;
-      }
-      if (msgEl) msgEl.style.display = 'none';
+      if (projects.length === 1) { connectPick(projects[0].ref, projects[0].name || projects[0].ref, null); return; }
+      hidePickMsg();
       var listEl = document.getElementById('db-pick-list');
-      if (!listEl) return;
       var html = '';
       for (var i = 0; i < projects.length; i++) {
         var p = projects[i];
         html += '<button class="btn" type="button" data-ref="' + esc(p.ref) + '" data-pname="' + esc(p.name || p.ref) + '" style="font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem">' + esc(p.name || p.ref) + '</button>';
       }
       listEl.innerHTML = html;
+      /* no {once:true} — picker stays active until a project is actually chosen */
       listEl.addEventListener('click', function(e2) {
         var pb = e2.target.closest('[data-ref]');
-        if (!pb) return;
-        connectPick(pb.dataset.ref, pb.dataset.pname);
-      }, {once: true});
+        if (!pb || pb.disabled) return;
+        listEl.querySelectorAll('.btn').forEach(function(b) { b.disabled = true; });
+        connectPick(pb.dataset.ref, pb.dataset.pname, function() {
+          listEl.querySelectorAll('.btn').forEach(function(b) { b.disabled = false; });
+        });
+      });
     })
-    .catch(function() {
-      if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Connection could not be reached. Please try the Connect button again.'; }
-    });
+    .catch(function() { showPickMsg('Connection could not be reached. Please try Connect again.'); });
   }
 
-  function connectPick(ref, name) {
+  function connectPick(ref, name, onFail) {
     if (!_connectData) return;
-    var msgEl  = document.getElementById('db-pick-msg');
-    var listEl = document.getElementById('db-pick-list');
-    if (msgEl)  { msgEl.style.display = ''; msgEl.textContent = 'Connecting…'; }
-    if (listEl) listEl.innerHTML = '';
+    showPickMsg('Connecting…');
     fetch(CONNECT_FN + '/watch', {
       method:  'POST',
       headers: {'Content-Type': 'application/json'},
       body:    JSON.stringify({pick: _connectData.pick, ref: ref, name: name})
-    }).then(function(r) { return r.json(); })
+    })
+    .then(function(r) { return r.json(); })
     .then(function(data) {
       if (!data.ok) {
-        if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Could not connect the database. Please try the Connect button again.'; }
+        showPickMsg('Could not connect the database. Please try Connect again.');
+        if (onFail) onFail();
         return;
       }
       try { localStorage.setItem('guardops_signin', JSON.stringify({pass: _connectData.pass, customer_id: _connectData.customer_id})); } catch(e) {}
       try { localStorage.setItem('guardops_registered_db', JSON.stringify({database_id: data.database_id})); } catch(e) {}
       _connectData = null;
-      var pickEl = document.getElementById('db-pick');
-      if (pickEl) pickEl.style.display = 'none';
+      /* restore draft if no plan has been started in this session */
+      try {
+        var _draft = localStorage.getItem('guardops_draft');
+        var _ta2   = document.getElementById('plan-input');
+        if (_draft && _ta2 && !_ta2.value.trim() && !modules.length) {
+          _ta2.value = _draft; autoGrow(_ta2); userTouched = true;
+        }
+        localStorage.removeItem('guardops_draft');
+      } catch(e) {}
+      document.getElementById('db-pick').style.display = 'none';
       try { history.replaceState(null, '', location.pathname); } catch(e) {}
+      lockGen++; /* invalidate any pending plan lookup */
       updateButtons();
-      checkServerLock();
+      if (!agreed && !modules.length && !userTouched) checkServerLock();
     })
     .catch(function() {
-      if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Could not connect the database. Please try the Connect button again.'; }
+      showPickMsg('Could not connect the database. Please try Connect again.');
+      if (onFail) onFail();
     });
   }
 
@@ -618,11 +608,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     window.location.href = SIGNIN_START;
   });
 
-  /* ── Pointer-event reorder ── */
+  /* ── Drag-and-drop reorder ── */
   var ptrFrom = -1, ptrStartY = 0, ptrStarted = false, ptrFromRow = null;
 
   function rowAtY(y) {
-    var rows = document.querySelectorAll('#module-list .mod-row');
+    var rows = modList.querySelectorAll('.mod-row');
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i].getBoundingClientRect();
       if (y >= r.top && y <= r.bottom) return rows[i];
@@ -630,17 +620,15 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     return null;
   }
 
-  function clearOverIndicators() {
-    document.querySelectorAll('#module-list .mod-row').forEach(function(r) { r.classList.remove('dnd-over-top','dnd-over-bot'); });
+  function clearDndIndicators() {
+    modList.querySelectorAll('.mod-row').forEach(function(r) { r.classList.remove('dnd-over-top','dnd-over-bot'); });
   }
-
   function clearAllDnd() {
-    document.querySelectorAll('#module-list .mod-row').forEach(function(r) { r.classList.remove('dnd-dragging','dnd-over-top','dnd-over-bot'); });
+    modList.querySelectorAll('.mod-row').forEach(function(r) { r.classList.remove('dnd-dragging','dnd-over-top','dnd-over-bot'); });
   }
 
   function renumberRows() {
-    var list = document.getElementById('module-list');
-    var rows = list.querySelectorAll('.mod-row');
+    var rows = modList.querySelectorAll('.mod-row');
     for (var i = 0; i < rows.length; i++) {
       rows[i].dataset.idx = i;
       var numEl = rows[i].querySelector('.mod-num');
@@ -661,22 +649,18 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (from === to) return;
     var item = modules.splice(from, 1)[0];
     var adj  = from < to ? to - 1 : to;
-    var dest = after ? adj + 1 : adj;
-    dest = Math.max(0, Math.min(dest, modules.length));
+    var dest = Math.max(0, Math.min(after ? adj + 1 : adj, modules.length));
     modules.splice(dest, 0, item);
-    var list = document.getElementById('module-list');
-    var rows = list.querySelectorAll('.mod-row');
+    var rows = modList.querySelectorAll('.mod-row');
     var fr   = rows[from];
     if (dest < from) {
-      list.insertBefore(fr, rows[dest]);
+      modList.insertBefore(fr, rows[dest]);
     } else {
       var ns2 = rows[dest + 1] || null;
-      if (ns2) list.insertBefore(fr, ns2); else list.appendChild(fr);
+      if (ns2) modList.insertBefore(fr, ns2); else modList.appendChild(fr);
     }
     renumberRows();
   }
-
-  var modList = document.getElementById('module-list');
 
   modList.addEventListener('pointerdown', function(e) {
     if (agreed) return;
@@ -693,11 +677,10 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (agreed || ptrFrom < 0) return;
     if (!ptrStarted) {
       if (Math.abs(e.clientY - ptrStartY) < 5) return;
-      ptrStarted = true;
-      ptrFromRow.classList.add('dnd-dragging');
+      ptrStarted = true; ptrFromRow.classList.add('dnd-dragging');
     }
     e.preventDefault();
-    clearOverIndicators();
+    clearDndIndicators();
     var targetRow = rowAtY(e.clientY);
     if (!targetRow) return;
     var toIdx = parseInt(targetRow.dataset.idx, 10);
@@ -708,8 +691,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
 
   modList.addEventListener('pointerup', function(e) {
     if (ptrFrom < 0) return;
-    var from    = ptrFrom;
-    var started = ptrStarted;
+    var from = ptrFrom, started = ptrStarted;
     ptrFrom = -1; ptrStarted = false; ptrFromRow = null;
     if (started) {
       var targetRow = rowAtY(e.clientY);
@@ -717,17 +699,13 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       if (targetRow) {
         var toIdx = parseInt(targetRow.dataset.idx, 10);
         var rect  = targetRow.getBoundingClientRect();
-        var after = e.clientY >= rect.top + rect.height / 2;
-        if (toIdx !== from) moveMod(from, toIdx, after);
+        if (toIdx !== from) moveMod(from, toIdx, e.clientY >= rect.top + rect.height / 2);
       }
-    } else {
-      clearAllDnd();
-    }
+    } else { clearAllDnd(); }
   });
 
   modList.addEventListener('pointercancel', function() {
-    ptrFrom = -1; ptrStarted = false; ptrFromRow = null;
-    clearAllDnd();
+    ptrFrom = -1; ptrStarted = false; ptrFromRow = null; clearAllDnd();
   });
 
 })();
