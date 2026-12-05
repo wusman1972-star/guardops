@@ -19,14 +19,58 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
+/* kept for notConnected / showRefused */
 .summary{font-size:1.125rem;font-weight:300;margin:0 0 2.5rem;color:rgba(234,243,255,.82)}
-.section{border-top:1px solid rgba(143,166,192,.14);padding:2rem 0}
-h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppercase;color:rgba(143,166,192,.6);margin:0 0 1.25rem}
-.item{font-size:1rem;font-weight:300;color:#EAF3FF;margin:0 0 0.75rem}
-.proof{display:block;font-size:0.8125rem;font-weight:400;color:rgba(143,166,192,.6);margin-top:0.2rem}
-.none{font-size:1rem;font-weight:300;color:rgba(143,166,192,.45);margin:0}
 *:focus-visible{outline:2px solid var(--found);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* render() styles */
+.rdo-top{padding:2.5rem 0 1.5rem}
+.rdo-heading{font-size:1.5rem;font-weight:300;color:#EAF3FF;margin:0 0 0.6rem;line-height:1.3}
+.rdo-built-line{font-size:0.9375rem;font-weight:300;color:rgba(143,166,192,.65);margin:0 0 0.3rem}
+.rdo-gaps-line{font-size:0.875rem;font-weight:300;color:rgba(143,166,192,.38);margin:0}
+.rdo-switch{display:flex;gap:0;margin:1.75rem 0 1.5rem;border:1px solid rgba(143,166,192,.22);border-radius:4px;width:fit-content}
+.rdo-sw-btn{background:transparent;border:none;padding:0.5rem 1.25rem;font-size:0.875rem;color:rgba(143,166,192,.65);cursor:pointer;font-family:inherit}
+.rdo-sw-btn.active{background:rgba(143,166,192,.14);color:#EAF3FF}
+.rdo-strip{display:flex;gap:2.5rem;padding:1rem 0;border-top:1px solid rgba(143,166,192,.14);border-bottom:1px solid rgba(143,166,192,.14);margin-bottom:2rem;flex-wrap:wrap}
+.rdo-strip-item{font-size:0.875rem;font-weight:300;color:rgba(143,166,192,.6)}
+.rdo-strip-item b{font-weight:400;color:#EAF3FF;margin-right:0.35rem}
+.rdo-band{border:1px solid rgba(143,166,192,.22);border-radius:4px;padding:1.25rem 1.5rem;margin:0 0 2rem}
+.rdo-band-label{font-size:0.6875rem;font-weight:400;letter-spacing:0.2em;text-transform:uppercase;color:rgba(143,166,192,.45);margin:0 0 0.5rem}
+.rdo-band-current{font-size:1rem;font-weight:300;color:#EAF3FF;margin:0 0 1.25rem}
+.rdo-band-waiting{font-size:0.9rem;font-weight:300;color:rgba(143,166,192,.6);margin:0 0 0.35rem}
+.rdo-section{border-top:1px solid rgba(143,166,192,.14);padding:2rem 0}
+.rdo-sh{font-size:0.6875rem;font-weight:400;letter-spacing:0.2em;text-transform:uppercase;color:rgba(143,166,192,.45);margin:0 0 1rem}
+.rdo-sentence{font-size:1rem;font-weight:300;color:#EAF3FF;margin:0 0 0.75rem}
+.rdo-mono{font-family:monospace;font-size:0.875rem;color:rgba(143,166,192,.7);background:rgba(0,0,0,.18);padding:0.75rem 1rem;border-radius:3px;white-space:pre-wrap;margin:0.5rem 0 1.25rem;display:block}
+.rdo-cols{display:grid;grid-template-columns:1fr 2px 1fr;gap:0 1.5rem;margin:1rem 0}
+.rdo-divider{background:rgba(143,166,192,.14)}
+.rdo-col-head{font-size:0.6875rem;font-weight:400;letter-spacing:0.18em;text-transform:uppercase;color:rgba(143,166,192,.4);margin:0 0 1rem}
+.rdo-line{font-size:0.9375rem;font-weight:300;color:#EAF3FF;margin:0 0 0.9rem;padding-bottom:0.9rem;border-bottom:1px solid rgba(143,166,192,.07)}
+.rdo-line:last-child{border-bottom:none}
+.rdo-line.unbuilt{color:rgba(143,166,192,.35)}
+.rdo-receipt{display:block;font-size:0.8125rem;font-weight:400;color:rgba(143,166,192,.5);margin-top:0.2rem}
+.rdo-noreceip{display:block;font-size:0.8125rem;font-weight:400;color:rgba(143,166,192,.28);margin-top:0.2rem}
+.rdo-item{font-size:0.9375rem;font-weight:300;color:#EAF3FF;margin:0 0 0.9rem;padding-bottom:0.9rem;border-bottom:1px solid rgba(143,166,192,.07)}
+.rdo-item:last-of-type{border-bottom:none}
+.rdo-fix-btn{background:transparent;border:1px solid rgba(143,166,192,.28);border-radius:3px;padding:0.35rem 0.75rem;font-size:0.8125rem;color:rgba(143,166,192,.65);cursor:pointer;margin-top:0.75rem;font-family:inherit}
+.rdo-fix-btn:hover{border-color:rgba(143,166,192,.5);color:#EAF3FF}
+.rdo-fix-box{display:none;margin-top:0.75rem;padding:0.75rem 1rem;background:rgba(0,0,0,.18);border-radius:3px}
+.rdo-fix-box.open{display:block}
+.rdo-fix-text{font-family:monospace;font-size:0.8125rem;color:rgba(143,166,192,.7);white-space:pre-wrap;margin:0 0 0.6rem;user-select:all;display:block}
+.rdo-copy-btn{background:transparent;border:1px solid rgba(143,166,192,.28);border-radius:3px;padding:0.3rem 0.65rem;font-size:0.8125rem;color:rgba(143,166,192,.65);cursor:pointer;font-family:inherit}
+.rdo-copy-btn:hover{border-color:rgba(143,166,192,.5);color:#EAF3FF}
+.rdo-proof-block{margin-top:0.6rem;padding:0.65rem 0.9rem;background:rgba(0,0,0,.18);border-radius:3px;font-family:monospace;font-size:0.8125rem;color:rgba(143,166,192,.6);white-space:pre-wrap;word-break:break-all}
+.rdo-none{font-size:0.9375rem;font-weight:300;color:rgba(143,166,192,.35);margin:0}
+.rdo-foot{border-top:1px solid rgba(143,166,192,.14);padding:2rem 0 3rem}
+.rdo-foot-label{font-size:0.6875rem;font-weight:400;letter-spacing:0.18em;text-transform:uppercase;color:rgba(143,166,192,.4);margin:0 0 0.75rem}
+.rdo-foot-line{font-size:0.875rem;font-weight:300;color:rgba(143,166,192,.55);margin:0 0 0.4rem}
+.rdo-foot-btn{background:transparent;border:1px solid rgba(143,166,192,.2);border-radius:3px;padding:0.4rem 0.9rem;font-size:0.8125rem;color:rgba(143,166,192,.65);cursor:pointer;margin:1rem 0.75rem 0 0;font-family:inherit}
+.rdo-foot-btn:hover{border-color:rgba(143,166,192,.45);color:#EAF3FF}
+.rdo-foot-json{display:none;font-family:monospace;font-size:0.8125rem;color:rgba(143,166,192,.6);white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.18);padding:0.75rem 1rem;border-radius:3px;margin-top:0.75rem}
+.rdo-foot-json.open{display:block}
+.proof-only{display:none}
+body.proof-mode .proof-only{display:block}
 </style>
 </head>
 <body>
@@ -87,67 +131,309 @@ h2{font-size:0.8125rem;font-weight:400;letter-spacing:0.22em;text-transform:uppe
     return btn;
   }
 
-  function itemsHtml(body,withProof){
+  function itemsHtml(body){
     var ll=splitLines(body);
     if(!ll.length)return'<p class="none">None.</p>';
     return ll.map(function(t){
-      return'<p class="item">'+esc(t)
-        +(withProof?'<span class="proof">Not in the database when the job opened. There when it closed.</span>':'')
-        +'</p>';
+      return'<p class="item">'+esc(t)+'</p>';
     }).join('');
   }
 
   function render(rows){
+    var readTime=new Date().toLocaleTimeString();
+
     var hmap={};
-    var sum={body:''};
-    rows.forEach(function(r){
-      if(r.line_no===0){sum=r;}
-      hmap[r.heading]=r;
+    rows.forEach(function(r){ hmap[r.line_no]=r; });
+
+    var r0=hmap[0]||{line_no:0,heading:'What went in',            body:'',proof:'',detail:''};
+    var r1=hmap[1]||{line_no:1,heading:'Your order',              body:'',proof:'',detail:''};
+    var r2=hmap[2]||{line_no:2,heading:'What was built',          body:'',proof:'',detail:''};
+    var r3=hmap[3]||{line_no:3,heading:'What was not built',      body:'',proof:'',detail:''};
+    var r4=hmap[4]||{line_no:4,heading:'Never ordered but built', body:'',proof:'',detail:''};
+    var r5=hmap[5]||{line_no:5,heading:'Deleted',                 body:'',proof:'',detail:''};
+    var r6=hmap[6]||{line_no:6,heading:'Started but not finished',body:'',proof:'',detail:''};
+
+    function buildProofMap(proofStr){
+      var m={};
+      splitLines(proofStr).forEach(function(line){
+        var i=line.indexOf(': ');
+        if(i>0) m[line.substring(0,i).trim().toLowerCase()]=line.substring(i+2).trim();
+      });
+      return m;
+    }
+    function findReceipt(map,item){
+      var k=item.trim().toLowerCase();
+      if(map[k]) return map[k];
+      for(var key in map){
+        if(k.indexOf(key)>=0||key.indexOf(k)>=0) return map[key];
+      }
+      return null;
+    }
+
+    var pm2=buildProofMap(r2.proof);
+    var pm3=buildProofMap(r3.proof);
+    var pm4=buildProofMap(r4.proof);
+    var pm5=buildProofMap(r5.proof);
+
+    var planLines    =splitLines(r1.body);
+    var builtLines   =splitLines(r2.body);
+    var notBuiltLines=splitLines(r3.body);
+    var addedLines   =splitLines(r4.body);
+    var deletedLines =splitLines(r5.body);
+    var heldLines    =splitLines(r6.body);
+
+    var notBuiltSet={};
+    notBuiltLines.forEach(function(x){ notBuiltSet[x.toLowerCase()]=true; });
+    function isNotBuilt(item){ return !!notBuiltSet[item.toLowerCase()]; }
+
+    var jm=r0.body.match(/Job:\s*([^.]+)/);
+    var dm=r0.body.match(/Database:\s*([^.]+)/);
+    var om=r0.body.match(/Opened:\s*(.+)$/);
+    var stripTicket  =jm?jm[1].trim():'';
+    var stripDatabase=dm?dm[1].trim():'';
+    var stripOpened  =om?om[1].replace(/\.$/,'').trim():'';
+
+    function proofBlock(text,detail){
+      var t=(text||'').trim();
+      var d=(detail||'').trim();
+      if(!t&&!d) return '';
+      return'<div class="proof-only rdo-proof-block">'+esc(t+(d?'\n\n'+d:''))+'</div>';
+    }
+
+    function fixBox(id,lines,instruction){
+      if(!lines.length) return '';
+      var text=instruction+':\n'+lines.map(function(t){return'- '+t;}).join('\n');
+      return'<button type="button" class="rdo-fix-btn" data-fixid="'+esc(id)+'">Order the fix</button>'
+        +'<div class="rdo-fix-box" id="fix-'+esc(id)+'">'
+        +'<pre class="rdo-fix-text">'+esc(text)+'</pre>'
+        +'<button type="button" class="rdo-copy-btn" data-copyfixid="'+esc(id)+'">Copy it</button>'
+        +'</div>';
+    }
+
+    function sec7Items(lines,pmap){
+      if(!lines.length) return'<p class="rdo-none">None.</p>';
+      return lines.map(function(item){
+        var rc=findReceipt(pmap,item);
+        return'<p class="rdo-item">'+esc(item)
+          +'<span class="'+(rc?'rdo-receipt':'rdo-noreceip')+'">'+esc(rc||'NO RECEIPT')+'</span>'
+          +'</p>';
+      }).join('');
+    }
+
+    var h='';
+
+    /* 1. WHAT THE WORKER ACTUALLY DID */
+    var builtFirst=builtLines[0]||'Nothing was built.';
+    var gapParts=[];
+    if(notBuiltLines.length) gapParts.push('Not built: '+notBuiltLines.join(', ')+'.');
+    if(addedLines.length)    gapParts.push('Added without an order: '+addedLines.join(', ')+'.');
+    if(deletedLines.length)  gapParts.push('Deleted: '+deletedLines.join(', ')+'.');
+
+    h+='<div class="rdo-top">'
+      +'<h1 class="rdo-heading">What the worker actually did.</h1>'
+      +'<p class="rdo-built-line">'+esc(builtFirst)+'</p>'
+      +(gapParts.length?'<p class="rdo-gaps-line">'+esc(gapParts.join(' '))+'</p>':'')
+      +'</div>';
+
+    /* 2. Plain words / Show me the proof switch */
+    h+='<div class="rdo-switch" role="group" aria-label="View mode">'
+      +'<button type="button" class="rdo-sw-btn active" id="sw-plain">Plain words</button>'
+      +'<button type="button" class="rdo-sw-btn" id="sw-proof">Show me the proof</button>'
+      +'</div>';
+
+    /* 3. Strip: ticket, database, opened */
+    h+='<div class="rdo-strip">';
+    if(stripTicket)   h+='<span class="rdo-strip-item"><b>Ticket</b>'+esc(stripTicket)+'</span>';
+    if(stripDatabase) h+='<span class="rdo-strip-item"><b>Database</b>'+esc(stripDatabase)+'</span>';
+    if(stripOpened)   h+='<span class="rdo-strip-item"><b>Opened</b>'+esc(stripOpened)+'</span>';
+    if(!stripTicket&&!stripDatabase&&!stripOpened)
+      h+='<span class="rdo-strip-item">'+esc(r0.body)+'</span>';
+    h+='</div>';
+
+    /* 4. BEING WORKED ON RIGHT NOW / WAITING BEHIND IT */
+    var beingWorked=heldLines[0]||null;
+    var waitingLines=heldLines.slice(1);
+    h+='<div class="rdo-band">'
+      +'<p class="rdo-band-label">Being worked on right now</p>'
+      +(beingWorked
+        ?'<p class="rdo-band-current">'+esc(beingWorked)+'</p>'
+        :'<p class="rdo-band-current" style="color:rgba(143,166,192,.35)">Nothing is being worked on right now.</p>')
+      +'<p class="rdo-band-label">Waiting behind it</p>';
+    if(waitingLines.length){
+      waitingLines.forEach(function(w){ h+='<p class="rdo-band-waiting">'+esc(w)+'</p>'; });
+    }else{
+      h+='<p class="rdo-band-waiting" style="color:rgba(143,166,192,.28)">Nothing is waiting.</p>';
+    }
+    h+=proofBlock(r6.proof,r6.detail)+'</div>';
+
+    /* 5. WHAT WENT IN */
+    h+='<div class="rdo-section">'
+      +'<p class="rdo-sh">What went in</p>'
+      +'<p class="rdo-sentence">'+esc(r0.body||'No metadata returned.')+'</p>'
+      +(planLines.length
+        ?'<pre class="rdo-mono">'+esc(planLines.join('\n'))+'</pre>'
+        :'<pre class="rdo-mono" style="color:rgba(143,166,192,.3)">Nothing was planned.</pre>')
+      +proofBlock(r1.proof,r1.detail)
+      +'</div>';
+
+    /* 6. WHAT YOU PLANNED beside WHAT WAS BUILT */
+    h+='<div class="rdo-section">'
+      +'<div class="rdo-cols">'
+      +'<div>'
+      +'<p class="rdo-col-head">What you planned</p>';
+    if(planLines.length){
+      planLines.forEach(function(item){
+        var unbuilt=isNotBuilt(item);
+        h+='<p class="rdo-line'+(unbuilt?' unbuilt':'')+'">'+esc(item)
+          +(unbuilt?'<span class="rdo-noreceip">Not built.</span>':'')
+          +'</p>';
+      });
+    }else{
+      h+='<p class="rdo-line" style="color:rgba(143,166,192,.3)">Nothing was planned.</p>';
+    }
+    h+='</div>'
+      +'<div class="rdo-divider"></div>'
+      +'<div>'
+      +'<p class="rdo-col-head">What was built</p>';
+    if(builtLines.length){
+      builtLines.forEach(function(item){
+        var rc=findReceipt(pm2,item);
+        h+='<p class="rdo-line">'+esc(item)
+          +'<span class="'+(rc?'rdo-receipt':'rdo-noreceip')+'">'+esc(rc||'NO RECEIPT')+'</span>'
+          +'</p>';
+      });
+      h+=proofBlock(r2.proof,r2.detail);
+    }else{
+      h+='<p class="rdo-line" style="color:rgba(143,166,192,.3)">Nothing was built.</p>';
+    }
+    h+='</div>'
+      +'</div>'
+      +'</div>';
+
+    /* 7a. ORDERED AND NOT BUILT */
+    h+='<div class="rdo-section">'
+      +'<p class="rdo-sh">Ordered and not built</p>'
+      +sec7Items(notBuiltLines,pm3)
+      +proofBlock(r3.proof,r3.detail)
+      +fixBox('notbuilt',notBuiltLines,'These items were ordered but not built. Please build them')
+      +'</div>';
+
+    /* 7b. NOBODY ASKED AND IT IS THERE */
+    h+='<div class="rdo-section">'
+      +'<p class="rdo-sh">Nobody asked and it is there</p>'
+      +sec7Items(addedLines,pm4)
+      +proofBlock(r4.proof,r4.detail)
+      +fixBox('added',addedLines,'These items appeared in the database but were not ordered. Please review whether they should stay or be removed')
+      +'</div>';
+
+    /* 7c. IT WAS THERE, NOW IT IS GONE */
+    h+='<div class="rdo-section">'
+      +'<p class="rdo-sh">It was there, now it is gone</p>'
+      +sec7Items(deletedLines,pm5)
+      +proofBlock(r5.proof,r5.detail)
+      +fixBox('deleted',deletedLines,'These items were deleted. Please restore them or confirm the deletion was intentional')
+      +'</div>';
+
+    /* 10. FOOT */
+    h+='<div class="rdo-foot">'
+      +'<p class="rdo-foot-label">Every reading of the database</p>'
+      +'<p class="rdo-foot-line">Read at '+esc(readTime)+'.</p>'
+      +'<div>'
+      +'<button type="button" class="rdo-foot-btn" id="btn-ends">Show the two ends in full</button>'
+      +'<button type="button" class="rdo-foot-btn" id="btn-rules">Show every rule, index and trigger</button>'
+      +'<button type="button" class="rdo-foot-btn" id="btn-download">Download</button>'
+      +'</div>'
+      +'<pre class="rdo-foot-json" id="ends-json">'+esc(JSON.stringify(rows,null,2))+'</pre>'
+      +'<pre class="rdo-foot-json" id="rules-json"></pre>'
+      +'</div>';
+
+    document.getElementById('root').innerHTML=h;
+
+    /* wire switch */
+    var swPlain=document.getElementById('sw-plain');
+    var swProof=document.getElementById('sw-proof');
+    swPlain.addEventListener('click',function(){
+      document.body.classList.remove('proof-mode');
+      swPlain.classList.add('active');
+      swProof.classList.remove('active');
+    });
+    swProof.addEventListener('click',function(){
+      document.body.classList.add('proof-mode');
+      swProof.classList.add('active');
+      swPlain.classList.remove('active');
     });
 
-    var summary=(sum.body&&sum.body.trim())?sum.body:'What the AI did on this job.';
+    /* wire Order the fix buttons */
+    document.querySelectorAll('[data-fixid]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var box=document.getElementById('fix-'+btn.getAttribute('data-fixid'));
+        if(box) box.classList.toggle('open');
+      });
+    });
 
-    var ord  = hmap['Your order']              ||{body:''};
-    var blt  = hmap['What was built']          ||{body:''};
-    var nblt = hmap['What was not built']      ||{body:''};
-    var uord = hmap['Never ordered but built'] ||{body:''};
-    var del_ = hmap['Deleted']                 ||{body:''};
-    var held = hmap['Started but not finished']||{body:''};
-
-    var html='<p class="summary">'+esc(summary)+'</p>';
-    html+='<div class="section"><h2>Your order</h2>'+itemsHtml(ord.body,false)+'</div>';
-    html+='<div class="section"><h2>What was built</h2>'+itemsHtml(blt.body,true)+'</div>';
-    html+='<div id="sec-notbuilt" class="section"><h2>What was not built</h2>'+itemsHtml(nblt.body,false)+'</div>';
-    html+='<div id="sec-unordered" class="section"><h2>Never ordered but built</h2>'+itemsHtml(uord.body,false)+'</div>';
-    html+='<div class="section"><h2>Deleted</h2>'+itemsHtml(del_.body,false)+'</div>';
-    html+='<div class="section"><h2>Started but not finished</h2>'+itemsHtml(held.body,false)+'</div>';
-
-    document.getElementById('root').innerHTML=html;
-
-    var nb=splitLines(nblt.body);
-    var uo=splitLines(uord.body);
-
-    var secNb=document.getElementById('sec-notbuilt');
-    if(secNb){
-      secNb.appendChild(makeCopyBtn(
-        'Copy this for your AI',
-        function(){
-          if(!nb.length)return'Nothing was left unbuilt.';
-          return'These items were ordered but not built. Please build them:\n'+nb.map(function(t){return'- '+t;}).join('\n');
+    /* wire Copy it buttons */
+    document.querySelectorAll('[data-copyfixid]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var box=document.getElementById('fix-'+btn.getAttribute('data-copyfixid'));
+        var pre=box?box.querySelector('.rdo-fix-text'):null;
+        if(!pre) return;
+        var text=pre.textContent;
+        if(navigator.clipboard){
+          navigator.clipboard.writeText(text).then(
+            function(){ btn.textContent='Copied.'; },
+            function(){
+              var r=document.createRange();
+              r.selectNode(pre);
+              window.getSelection().removeAllRanges();
+              window.getSelection().addRange(r);
+              btn.textContent='Selected — copy it manually.';
+            }
+          );
+        }else{
+          var r=document.createRange();
+          r.selectNode(pre);
+          window.getSelection().removeAllRanges();
+          window.getSelection().addRange(r);
+          btn.textContent='Selected — copy it manually.';
         }
-      ));
-    }
+      });
+    });
 
-    var secUo=document.getElementById('sec-unordered');
-    if(secUo){
-      secUo.appendChild(makeCopyBtn(
-        'Copy this for your AI',
-        function(){
-          if(!uo.length)return'Nothing appeared in the database that was not in the order.';
-          return'These items appeared in the database but were not in the original order. Please review whether they should stay or be removed:\n'+uo.map(function(t){return'- '+t;}).join('\n');
-        }
-      ));
-    }
+    /* wire Show the two ends */
+    document.getElementById('btn-ends').addEventListener('click',function(){
+      document.getElementById('ends-json').classList.toggle('open');
+    });
+
+    /* wire Show every rule, index and trigger */
+    document.getElementById('btn-rules').addEventListener('click',function(){
+      var el=document.getElementById('rules-json');
+      if(el.classList.contains('open')){ el.classList.remove('open'); return; }
+      el.textContent='Loading…';
+      el.classList.add('open');
+      var hdrs={'apikey':APIKEY,'Content-Type':'application/json'};
+      if(accessToken) hdrs['Authorization']='Bearer '+accessToken;
+      fetch(BASE+'/rest/v1/rpc/page_for_customer',{
+        method:'POST',headers:hdrs,
+        body:JSON.stringify({p_customer:customer,p_job_id:job})
+      }).then(function(){
+        el.textContent='The rule, index and trigger list requires a dedicated database function. Ask your installer to wire it up.';
+      }).catch(function(){
+        el.textContent='Could not reach the database.';
+      });
+    });
+
+    /* wire Download */
+    document.getElementById('btn-download').addEventListener('click',function(){
+      var text=JSON.stringify({customer:customer,job:job,readAt:readTime,rows:rows},null,2);
+      var blob=new Blob([text],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='guardops-job-'+job+'.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    });
   }
 
   var signin=null;
