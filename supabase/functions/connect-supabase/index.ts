@@ -354,6 +354,7 @@ Deno.serve(async (req) => {
       const { data: planData, error: planErr } = await clean.rpc("plan_lock_session", {
         p_auth_user_id: userData.user.id,
         p_items: sessionBody.items as string[],
+        p_email: userData.user.email ?? null,
       });
       if (planErr) {
         console.error("[connect-supabase] plan_lock_session failed", planErr.message);
