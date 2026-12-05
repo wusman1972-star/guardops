@@ -162,12 +162,7 @@ body.proof-mode .proof-only{display:block}
       return m;
     }
     function findReceipt(map,item){
-      var k=item.trim().toLowerCase();
-      if(map[k]) return map[k];
-      for(var key in map){
-        if(k.indexOf(key)>=0||key.indexOf(k)>=0) return map[key];
-      }
-      return null;
+      return map[item.trim().toLowerCase()]||null;
     }
 
     var pm2=buildProofMap(r2.proof);
@@ -250,21 +245,13 @@ body.proof-mode .proof-only{display:block}
       h+='<span class="rdo-strip-item">'+esc(r0.body)+'</span>';
     h+='</div>';
 
-    /* 4. BEING WORKED ON RIGHT NOW / WAITING BEHIND IT */
-    var beingWorked=heldLines[0]||null;
-    var waitingLines=heldLines.slice(1);
-    h+='<div class="rdo-band">'
-      +'<p class="rdo-band-label">Being worked on right now</p>'
-      +(beingWorked
-        ?'<p class="rdo-band-current">'+esc(beingWorked)+'</p>'
-        :'<p class="rdo-band-current" style="color:rgba(143,166,192,.35)">Nothing is being worked on right now.</p>')
-      +'<p class="rdo-band-label">Waiting behind it</p>';
-    if(waitingLines.length){
-      waitingLines.forEach(function(w){ h+='<p class="rdo-band-waiting">'+esc(w)+'</p>'; });
-    }else{
-      h+='<p class="rdo-band-waiting" style="color:rgba(143,166,192,.28)">Nothing is waiting.</p>';
+    /* 4. STARTED BUT NOT FINISHED */
+    if(heldLines.length){
+      h+='<div class="rdo-band">'
+        +'<p class="rdo-band-label">Started but not finished</p>';
+      heldLines.forEach(function(w){ h+='<p class="rdo-band-waiting">'+esc(w)+'</p>'; });
+      h+=proofBlock(r6.proof,r6.detail)+'</div>';
     }
-    h+=proofBlock(r6.proof,r6.detail)+'</div>';
 
     /* 5. WHAT WENT IN */
     h+='<div class="rdo-section">'
@@ -455,6 +442,28 @@ body.proof-mode .proof-only{display:block}
     return;
   }
 
+  // share-link path: code lives in location.hash so it never reaches a server
+  // log or a referrer header. Fall through to the signed-in path when absent.
+  var shareCode=location.hash?location.hash.slice(1):'';
+  if(shareCode){
+    fetch(BASE+'/rest/v1/rpc/share_open',{
+      method:'POST',
+      headers:{'apikey':APIKEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_code:shareCode})
+    }).then(function(res){
+      if(!res.ok){onNetError();return null;}
+      return res.json();
+    }).then(function(data){
+      if(!data)return;
+      if(!data.length){
+        document.getElementById('root').innerHTML='<p class="summary">This link is not valid or has been revoked.</p>';
+        return;
+      }
+      render(data);
+    }).catch(onNetError);
+    return;
+  }
+
   if(!pass&&!accessToken){notConnected();return;}
 
   function callRpc(usePass,useToken){
@@ -485,28 +494,6 @@ body.proof-mode .proof-only{display:block}
 
   function onNetError(){
     document.getElementById('root').innerHTML='<p class="summary">Could not load the report. Please try again.</p>';
-  }
-
-  // share-link path: code lives in location.hash so it never reaches a server
-  // log or a referrer header. Fall through to the signed-in path when absent.
-  var shareCode=location.hash?location.hash.slice(1):'';
-  if(shareCode){
-    fetch(BASE+'/rest/v1/rpc/share_open',{
-      method:'POST',
-      headers:{'apikey':APIKEY,'Content-Type':'application/json'},
-      body:JSON.stringify({p_code:shareCode})
-    }).then(function(res){
-      if(!res.ok){onNetError();return null;}
-      return res.json();
-    }).then(function(data){
-      if(!data)return;
-      if(!data.length){
-        document.getElementById('root').innerHTML='<p class="summary">This link is not valid or has been revoked.</p>';
-        return;
-      }
-      render(data);
-    }).catch(onNetError);
-    return;
   }
 
   if(pass){
