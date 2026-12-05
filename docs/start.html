@@ -132,7 +132,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       <p id="plan-label" class="plan-label">THE PLAN</p>
       <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
-      <p id="plan-lock-hint">Plan locked. To change the plan, start a new installation.</p>
+      <p id="plan-lock-hint">Plan locked.</p>
 
       <div class="plan-actions">
         <button id="add-mod" class="btn" type="button">Add a line</button>
@@ -601,7 +601,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         setLocked(true);
         renderModules();
         var btn = document.getElementById('agree-plan');
-        if (btn) { btn.disabled = true; btn.textContent = 'Plan locked'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Change plan'; }
         updateButtons();
       })
       .catch(function() {});
@@ -663,7 +663,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     ta.disabled        = lock;
     addBtn.disabled    = lock;
     importBtn.disabled = lock;
-    if (hint) { if (lock) hint.textContent = 'Plan locked. To change the plan, start a new installation.'; hint.style.display = lock ? 'block' : 'none'; }
+    if (hint) hint.style.display = lock ? 'block' : 'none';
   }
 
   function updateButtons() {
@@ -820,7 +820,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         if (_hint) {
           _hint.textContent = (!_signin || !_signin.pass || !_signin.customer_id) ? 'Plan not filed — sign in first.' : 'Plan not filed — register a database first.';
           _hint.style.display = 'block';
-          setTimeout(function() { _hint.style.display = 'none'; _hint.textContent = 'Plan locked. To change the plan, start a new installation.'; }, 4000);
+          setTimeout(function() { _hint.style.display = 'none'; }, 4000);
         }
         return;
       }
@@ -843,8 +843,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (data.ok) {
-          btn.disabled = true;
-          btn.textContent = 'Plan locked';
+          btn.disabled = false;
+          btn.textContent = 'Change plan';
         } else {
           agreed = false;
           btn.disabled = false;
@@ -860,6 +860,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         setLocked(false);
         renderModules();
       });
+    } else {
+      agreed = false;
+      setLocked(false);
+      renderModules();
+      btn.textContent = 'Lock the plan';
     }
   });
 
