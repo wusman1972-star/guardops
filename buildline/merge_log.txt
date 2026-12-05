@@ -1,0 +1,1 @@
+2026-12-05 — board 13063 — MERGE NOT DONE BY THIS WINDOW (floor rule 2: this window cannot run git; board defect). master before: fc420a23b0fe358a93aadb729374d279fd7a9e2a. line tip: d59f192589839198e71675fffaf0746d696ec1eb. held_branch.txt cleared. Loop must do the merge and push.
