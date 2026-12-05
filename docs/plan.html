@@ -104,6 +104,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         <button id="import-plan" class="btn" type="button">Import a plan file</button>
         <button id="export-plan" class="btn" type="button">Export a plan</button>
         <button id="agree-plan" class="btn" type="button">Lock the plan</button>
+        <button id="connect-db" class="btn" type="button">Connect the database you want watched</button>
+      </div>
+      <div id="db-pick" style="display:none;margin-top:1rem">
+        <div id="db-pick-list" style="display:flex;flex-wrap:wrap;gap:0.5rem"></div>
+        <p id="db-pick-msg" style="display:none;font-size:0.9375rem;font-weight:300;color:rgba(234,243,255,.72);margin:0.5rem 0 0"></p>
       </div>
       <input id="import-file-input" type="file" accept=".md,.txt,.markdown" style="display:none" aria-hidden="true">
       <p class="small" style="margin-top:0.5rem">A plan file exported from your AI builder, as .md or .txt. &mdash; <a id="download-plan" href="#" style="color:inherit;border-bottom:1px solid rgba(143,166,192,.3)">or download it as a file</a></p>
@@ -145,6 +150,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
   }
 
   var planLoaded = false;
+  var userTouched = false;
 
   function showIn() {
     document.body.style.visibility = 'visible';
@@ -156,6 +162,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       loadPlan();
       checkServerLock();
       updateButtons();
+      if (_handCode) { connectHandoff(_handCode); }
     }
   }
 
@@ -255,7 +262,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       + '&database_id=' + encodeURIComponent(_dbRec.database_id))
       .then(function(r) { return r.json(); })
       .then(function(data) {
-        if (!data.ok || !data.locked || agreed) return;
+        if (!data.ok || !data.locked || agreed || userTouched) return;
         if (Array.isArray(data.items) && data.items.length) {
           modules = data.items.map(function(t) { return newMod(String(t)); });
         }
@@ -360,7 +367,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     autoGrow(ta);
   });
 
-  document.getElementById('plan-input').addEventListener('input', function() { autoGrow(this); });
+  document.getElementById('plan-input').addEventListener('input', function() { userTouched = true; autoGrow(this); });
 
   document.getElementById('module-list').addEventListener('click', function(e) {
     if (agreed) return;
@@ -480,7 +487,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       if (!_signin || !_signin.pass || !_signin.customer_id || !_dbRec || !_dbRec.database_id) {
         var _hint = document.getElementById('plan-lock-hint');
         if (_hint) {
-          _hint.textContent = (!_signin || !_signin.pass || !_signin.customer_id) ? 'Plan not filed — sign in first.' : 'Plan not filed — register a database first.';
+          _hint.textContent = 'Plan not filed — connect the database first.';
           _hint.style.display = 'block';
           setTimeout(function() { _hint.style.display = 'none'; _hint.textContent = 'Plan locked. Click Change plan above to edit it.'; }, 4000);
         }
@@ -528,6 +535,87 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       renderModules();
       btn.textContent = 'Lock the plan';
     }
+  });
+
+  /* ── Supabase connect ── */
+  var SIGNIN_START = CONNECT_FN + '/start';
+  var _handCode = null;
+  try { _handCode = new URLSearchParams(location.search).get('hand'); } catch(e) {}
+  var _connectData = null;
+
+  function connectHandoff(hand) {
+    var pickEl = document.getElementById('db-pick');
+    var msgEl  = document.getElementById('db-pick-msg');
+    if (pickEl) pickEl.style.display = '';
+    if (msgEl)  { msgEl.style.display = ''; msgEl.textContent = 'Reading your databases…'; }
+    fetch(CONNECT_FN + '/projects', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({hand: hand})
+    }).then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data.ok) {
+        if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Connection could not be completed. Please try the Connect button again.'; }
+        return;
+      }
+      _connectData = {pick: data.pick, customer_id: data.customer_id, pass: data.pass};
+      var projects = data.projects || [];
+      if (projects.length === 1) {
+        connectPick(projects[0].ref, projects[0].name || projects[0].ref);
+        return;
+      }
+      if (msgEl) msgEl.style.display = 'none';
+      var listEl = document.getElementById('db-pick-list');
+      if (!listEl) return;
+      var html = '';
+      for (var i = 0; i < projects.length; i++) {
+        var p = projects[i];
+        html += '<button class="btn" type="button" data-ref="' + esc(p.ref) + '" data-pname="' + esc(p.name || p.ref) + '" style="font-size:0.9375rem;min-height:44px;padding:.6rem 1.1rem">' + esc(p.name || p.ref) + '</button>';
+      }
+      listEl.innerHTML = html;
+      listEl.addEventListener('click', function(e2) {
+        var pb = e2.target.closest('[data-ref]');
+        if (!pb) return;
+        connectPick(pb.dataset.ref, pb.dataset.pname);
+      }, {once: true});
+    })
+    .catch(function() {
+      if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Connection could not be reached. Please try the Connect button again.'; }
+    });
+  }
+
+  function connectPick(ref, name) {
+    if (!_connectData) return;
+    var msgEl  = document.getElementById('db-pick-msg');
+    var listEl = document.getElementById('db-pick-list');
+    if (msgEl)  { msgEl.style.display = ''; msgEl.textContent = 'Connecting…'; }
+    if (listEl) listEl.innerHTML = '';
+    fetch(CONNECT_FN + '/watch', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({pick: _connectData.pick, ref: ref, name: name})
+    }).then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data.ok) {
+        if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Could not connect the database. Please try the Connect button again.'; }
+        return;
+      }
+      try { localStorage.setItem('guardops_signin', JSON.stringify({pass: _connectData.pass, customer_id: _connectData.customer_id})); } catch(e) {}
+      try { localStorage.setItem('guardops_registered_db', JSON.stringify({database_id: data.database_id})); } catch(e) {}
+      _connectData = null;
+      var pickEl = document.getElementById('db-pick');
+      if (pickEl) pickEl.style.display = 'none';
+      try { history.replaceState(null, '', location.pathname); } catch(e) {}
+      updateButtons();
+      checkServerLock();
+    })
+    .catch(function() {
+      if (msgEl) { msgEl.style.display = ''; msgEl.textContent = 'Could not connect the database. Please try the Connect button again.'; }
+    });
+  }
+
+  document.getElementById('connect-db').addEventListener('click', function() {
+    window.location.href = SIGNIN_START;
   });
 
   /* ── Pointer-event reorder ── */

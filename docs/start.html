@@ -58,21 +58,6 @@ a:hover{color:#EAF3FF}
     </div>
     <p id="magic-msg" style="display:none;max-width:28rem;margin-top:0.75rem;font-size:1.0625rem;font-weight:300;line-height:1.65;color:rgba(234,243,255,.72)"></p>
 
-    <div class="rule" style="max-width:28rem;margin-top:2.5rem;padding-top:2.5rem;display:flex;flex-direction:column;gap:0.75rem">
-      <button type="button" class="btn" id="supabase-out" style="min-height:52px">Sign in with Supabase</button>
-      <div style="border:1px solid rgba(110,155,214,.3);border-radius:2px;padding:1.1rem 1.25rem">
-        <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CAN DO</div>
-        <ul style="margin:0 0 1rem;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
-          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span>Reads the shape of the database &mdash; the names of tables, columns and functions, and when they changed</span></li>
-          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip green"></span><span>Can be cut off at any time from inside Supabase, and the record leaves with you</span></li>
-        </ul>
-        <div style="font-size:0.8125rem;font-weight:500;letter-spacing:0.14em;color:var(--ink-soft);margin-bottom:0.7rem">WHAT IT CANNOT DO</div>
-        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.5rem">
-          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span>Never reads the rows inside the tables</span></li>
-          <li style="display:flex;align-items:flex-start;gap:0.75rem"><span class="pip"></span><span>Never writes, never changes anything, never blocks anything being built</span></li>
-        </ul>
-      </div>
-    </div>
   </div>
 
   <footer class="mkt-footer">
@@ -92,6 +77,8 @@ a:hover{color:#EAF3FF}
   var URL_ = 'https://mfysxqhediepzohzhufp.supabase.co';
   var KEY_ = 'sb_publishable_s2ZbcCRHYxDdtjTCmPDQ-A_VWY17oEf';
   var SIGNIN_START = 'https://lauttgnmksnxohigaqee.supabase.co/functions/v1/connect-supabase/start';
+  var _hv = null; try { _hv = new URLSearchParams(location.search).get('hand'); } catch(e) {}
+  if (_hv) { window.location.replace('/plan.html?hand=' + encodeURIComponent(_hv)); return; }
   var sb;
   try {
     sb = window.supabase.createClient(URL_, KEY_);
@@ -106,7 +93,6 @@ a:hover{color:#EAF3FF}
   }
 
   var isAuthReturn = location.hash.indexOf('access_token=') !== -1 || location.search.indexOf('code=') !== -1;
-  var isHandReturn = location.search.indexOf('hand=') !== -1;
   var authFallback = null;
 
   function showOut() {
@@ -126,7 +112,7 @@ a:hover{color:#EAF3FF}
       window.location.href = '/plan.html';
       return;
     }
-    if (event === 'INITIAL_SESSION' && (isAuthReturn || isHandReturn)) {
+    if (event === 'INITIAL_SESSION' && isAuthReturn) {
       authFallback = setTimeout(showOut, 5000);
       return;
     }
@@ -174,9 +160,6 @@ a:hover{color:#EAF3FF}
     if (e.key === 'Enter') btnEl.click();
   });
 
-  document.getElementById('supabase-out').addEventListener('click', function() {
-    window.location.href = SIGNIN_START;
-  });
 
 })();
 </script>
