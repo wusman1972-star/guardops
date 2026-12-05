@@ -354,7 +354,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
     autoGrow(this);
   });
 
-  ta_.addEventListener('input', function() { userTouched = true; autoGrow(this); });
+  ta_.addEventListener('input', function() { userTouched = true; autoGrow(this); try { localStorage.setItem('guardops_draft', this.value); } catch(e) {} });
 
   /* ── Module list ── */
   var modList = document.getElementById('module-list');
@@ -398,6 +398,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
     if (!lines.length) return;
     for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
     ta.value = '';
+    try { localStorage.removeItem('guardops_draft'); } catch(e) {}
     autoGrow(ta);
     renderModules();
   });
@@ -476,6 +477,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
       if (lines.length) {
         for (var i = 0; i < lines.length; i++) modules.push(newMod(lines[i]));
         ta.value = '';
+        try { localStorage.removeItem('guardops_draft'); } catch(e) {}
         autoGrow(ta);
       }
       if (!modules.some(function(m){return m.text.trim();})) return;
