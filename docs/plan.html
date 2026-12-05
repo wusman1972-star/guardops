@@ -480,8 +480,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
       }
       if (!modules.some(function(m){return m.text.trim();})) return;
       renderModules();
-      var _signin = gsSignin();
-      if (!_signin || !_signin.pass || !_signin.customer_id) return;
       agreed = true;
       setLocked(true);
       renderModules();
@@ -489,21 +487,28 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
       btn.disabled = true;
       btn.textContent = 'Filing…';
       var _items = modules.map(function(m){ return m.text; });
-      fetch(CONNECT_FN + '/plan', {
-        method:  'POST',
-        headers: {'Content-Type': 'application/json'},
-        body:    JSON.stringify({pass: _signin.pass, customer_id: _signin.customer_id, items: _items})
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data.ok) {
-          btn.disabled = false; btn.textContent = 'Change plan';
-        } else {
+      sb.auth.getSession().then(function(res) {
+        var _token = res.data && res.data.session ? res.data.session.access_token : null;
+        if (!_token) {
           agreed = false; btn.disabled = false; btn.textContent = 'Lock the plan'; setLocked(false); renderModules();
+          return;
         }
-      })
-      .catch(function() {
-        agreed = false; btn.disabled = false; btn.textContent = 'Lock the plan'; setLocked(false); renderModules();
+        fetch(CONNECT_FN + '/plan', {
+          method:  'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token},
+          body:    JSON.stringify({items: _items})
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.ok) {
+            btn.disabled = false; btn.textContent = 'Change plan';
+          } else {
+            agreed = false; btn.disabled = false; btn.textContent = 'Lock the plan'; setLocked(false); renderModules();
+          }
+        })
+        .catch(function() {
+          agreed = false; btn.disabled = false; btn.textContent = 'Lock the plan'; setLocked(false); renderModules();
+        });
       });
     } else {
       agreed = false; setLocked(false); renderModules(); btn.textContent = 'Lock the plan';

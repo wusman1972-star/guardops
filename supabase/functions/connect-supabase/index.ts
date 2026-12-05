@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin":  SITE_BASE,
         "Access-Control-Allow-Methods": "GET, POST",
-        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
         "Access-Control-Max-Age":       "600",
       },
     });
@@ -330,6 +330,43 @@ Deno.serve(async (req) => {
       return json(planData as Record<string, unknown>);
     }
     if (req.method !== "POST") return json({ ok: false, why: "GET or POST only" }, 405);
+
+    // ── Bearer token path (magic-link users who have no report_pass) ──────────
+    const authHdr = req.headers.get("authorization") ?? "";
+    const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHdr);
+    if (bearerMatch) {
+      const { data: userData, error: userErr } = await clean.auth.getUser(bearerMatch[1]);
+      if (userErr || !userData?.user) {
+        return json({ ok: false, why: "session could not be verified" }, 401);
+      }
+      let sessionBody: { items?: unknown };
+      try {
+        const raw = await req.json();
+        if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+          return json({ ok: false, why: "invalid body" }, 400);
+        }
+        sessionBody = raw as { items?: unknown };
+      } catch { return json({ ok: false, why: "invalid body" }, 400); }
+      if (!Array.isArray(sessionBody.items) || sessionBody.items.length === 0 ||
+          (sessionBody.items as unknown[]).some((i) => typeof i !== "string")) {
+        return json({ ok: false, why: "items must be a non-empty string array" }, 400);
+      }
+      const { data: planData, error: planErr } = await clean.rpc("plan_lock_session", {
+        p_auth_user_id: userData.user.id,
+        p_items: sessionBody.items as string[],
+      });
+      if (planErr) {
+        console.error("[connect-supabase] plan_lock_session failed", planErr.message);
+        return json({ ok: false, why: "could not file the plan" });
+      }
+      if (!(planData as Record<string, unknown>)?.ok) {
+        return json({
+          ok:  false,
+          why: (planData as Record<string, unknown>)?.why ?? "plan could not be filed",
+        });
+      }
+      return json({ ok: true, ...(planData as Record<string, unknown>) });
+    }
 
     let body: { pass?: unknown; customer_id?: unknown; items?: unknown };
     try {
