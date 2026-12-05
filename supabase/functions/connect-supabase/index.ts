@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
       status: 204,
       headers: {
         "Access-Control-Allow-Origin":  SITE_BASE,
-        "Access-Control-Allow-Methods": "POST",
+        "Access-Control-Allow-Methods": "GET, POST",
         "Access-Control-Allow-Headers": "Content-Type",
         "Access-Control-Max-Age":       "600",
       },
@@ -313,7 +313,27 @@ Deno.serve(async (req) => {
   // Takes the pass, customer_id, database_id, and ordered item texts.
   // Validates the pass, starts a job, and files the plan items in one call.
   if (leg === "plan") {
-    if (req.method !== "POST") return json({ ok: false, why: "POST only" }, 405);
+    // ── GET: check whether a plan was already filed for this database ──────────
+    if (req.method === "GET") {
+      const pass         = url.searchParams.get("pass") ?? "";
+      const customer_id  = parseInt(url.searchParams.get("customer_id") ?? "", 10);
+      const database_id  = parseInt(url.searchParams.get("database_id") ?? "", 10);
+      if (pass.length < 16) return json({ ok: false, why: "missing pass" }, 400);
+      if (!Number.isFinite(customer_id) || !Number.isFinite(database_id)) {
+        return json({ ok: false, why: "missing ids" }, 400);
+      }
+      const { data: planData, error: planErr } = await clean.rpc("plan_get", {
+        p_pass:        pass,
+        p_customer_id: customer_id,
+        p_database_id: database_id,
+      });
+      if (planErr) {
+        console.error("[connect-supabase] plan_get failed", planErr.message);
+        return json({ ok: false, why: "could not read plan" });
+      }
+      return json(planData as Record<string, unknown>);
+    }
+    if (req.method !== "POST") return json({ ok: false, why: "GET or POST only" }, 405);
 
     let body: { pass?: unknown; customer_id?: unknown; database_id?: unknown; items?: unknown };
     try {

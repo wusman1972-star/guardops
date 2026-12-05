@@ -132,7 +132,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       <p id="plan-label" class="plan-label">THE PLAN</p>
       <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
-      <p id="plan-lock-hint">Plan locked. Click Change plan above to edit it.</p>
+      <p id="plan-lock-hint">Plan locked. To change the plan, start a new installation.</p>
 
       <div class="plan-actions">
         <button id="add-mod" class="btn" type="button">Add a line</button>
@@ -232,6 +232,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     if (!planLoaded) {
       planLoaded = true;
       loadPlan();
+      checkServerLock();
       updateButtons();
     }
     if (savedPick && !pickerActive) { restorePickerFromCache(); }
@@ -582,6 +583,30 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     } catch(e) {}
   }
 
+  function checkServerLock() {
+    var _signin = gsSignin();
+    var _dbRec; try { var _dbs = localStorage.getItem('guardops_registered_db'); _dbRec = _dbs ? JSON.parse(_dbs) : null; } catch(e) { _dbRec = null; }
+    if (!_signin || !_signin.pass || !_signin.customer_id || !_dbRec || !_dbRec.database_id) return;
+    fetch(CONNECT_FN + '/plan'
+      + '?pass=' + encodeURIComponent(_signin.pass)
+      + '&customer_id=' + encodeURIComponent(_signin.customer_id)
+      + '&database_id=' + encodeURIComponent(_dbRec.database_id))
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.ok || !data.locked || agreed) return;
+        if (Array.isArray(data.items) && data.items.length) {
+          modules = data.items.map(function(t) { return newMod(String(t)); });
+        }
+        agreed = true;
+        setLocked(true);
+        renderModules();
+        var btn = document.getElementById('agree-plan');
+        if (btn) { btn.disabled = true; btn.textContent = 'Plan locked'; }
+        updateButtons();
+      })
+      .catch(function() {});
+  }
+
   function renderModules() {
     var list = document.getElementById('module-list');
     var lbl  = document.getElementById('plan-label');
@@ -638,18 +663,13 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
     ta.disabled        = lock;
     addBtn.disabled    = lock;
     importBtn.disabled = lock;
-    if (hint) { if (lock) hint.textContent = 'Plan locked. Click Change plan above to edit it.'; hint.style.display = lock ? 'block' : 'none'; }
+    if (hint) { if (lock) hint.textContent = 'Plan locked. To change the plan, start a new installation.'; hint.style.display = lock ? 'block' : 'none'; }
   }
 
   function updateButtons() {
     var hasModules = modules.some(function(m){return m.text.trim();});
     var agreeBtn   = document.getElementById('agree-plan');
-    if (!hasModules && agreed) {
-      agreed = false;
-      agreeBtn.textContent = 'Lock the plan';
-      setLocked(false);
-    }
-    agreeBtn.disabled = !hasModules;
+    if (!agreed) agreeBtn.disabled = !hasModules;
     var exportBtn = document.getElementById('export-plan');
     if (exportBtn) exportBtn.disabled = !hasModules;
   }
@@ -800,7 +820,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         if (_hint) {
           _hint.textContent = (!_signin || !_signin.pass || !_signin.customer_id) ? 'Plan not filed — sign in first.' : 'Plan not filed — register a database first.';
           _hint.style.display = 'block';
-          setTimeout(function() { _hint.style.display = 'none'; _hint.textContent = 'Plan locked. Click Change plan above to edit it.'; }, 4000);
+          setTimeout(function() { _hint.style.display = 'none'; _hint.textContent = 'Plan locked. To change the plan, start a new installation.'; }, 4000);
         }
         return;
       }
@@ -823,8 +843,8 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (data.ok) {
-          btn.disabled = false;
-          btn.textContent = 'Change plan';
+          btn.disabled = true;
+          btn.textContent = 'Plan locked';
         } else {
           agreed = false;
           btn.disabled = false;
@@ -840,11 +860,6 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         setLocked(false);
         renderModules();
       });
-    } else {
-      agreed = false;
-      btn.textContent = 'Lock the plan';
-      setLocked(false);
-      renderModules();
     }
   });
 
