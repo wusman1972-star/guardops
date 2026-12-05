@@ -239,12 +239,11 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
      guards:
        gen === lockGen    — discard if a newer request has started
        !agreed            — don't overwrite a plan already locked in this session
-       !userTouched       — don't overwrite anything the user typed
-       !modules.length    — don't overwrite rows already on screen                */
+       !userTouched       — don't overwrite anything the user typed                */
   function checkServerLock() {
     var _signin = gsSignin();
     if (!_signin || !_signin.pass || !_signin.customer_id) return;
-    if (agreed || modules.length || userTouched) return;
+    if (agreed || userTouched) return;
     var gen = ++lockGen;
     fetch(CONNECT_FN + '/plan'
       + '?pass='        + encodeURIComponent(_signin.pass)
@@ -252,7 +251,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (gen !== lockGen) return;
-        if (!data.ok || !data.locked || agreed || userTouched || modules.length) return;
+        if (!data.ok || !data.locked || agreed || userTouched) return;
         if (Array.isArray(data.items) && data.items.length) {
           modules = data.items.map(function(t) { return newMod(String(t)); });
           agreed = true;
@@ -603,7 +602,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed}
       try { history.replaceState(null, '', location.pathname); } catch(e) {}
       lockGen++; /* invalidate any pending plan lookup */
       updateButtons();
-      if (!agreed && !modules.length && !userTouched) checkServerLock();
+      if (!agreed && !userTouched) checkServerLock();
     })
     .catch(function() {
       showPickMsg('Could not connect the database. Please try Connect again.');
