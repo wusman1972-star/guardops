@@ -132,7 +132,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
       <p id="plan-label" class="plan-label">THE PLAN</p>
       <ol id="module-list" class="mod-list" aria-label="Plan modules"></ol>
 
-      <p id="plan-lock-hint">Plan locked.</p>
+      <p id="plan-lock-hint">Plan locked. Click Change plan above to edit it.</p>
 
       <div class="plan-actions">
         <button id="add-mod" class="btn" type="button">Add a line</button>
@@ -820,7 +820,7 @@ textarea.field:disabled{opacity:.55;cursor:not-allowed;resize:none}
         if (_hint) {
           _hint.textContent = (!_signin || !_signin.pass || !_signin.customer_id) ? 'Plan not filed — sign in first.' : 'Plan not filed — register a database first.';
           _hint.style.display = 'block';
-          setTimeout(function() { _hint.style.display = 'none'; }, 4000);
+          setTimeout(function() { _hint.style.display = 'none'; _hint.textContent = 'Plan locked. Click Change plan above to edit it.'; }, 4000);
         }
         return;
       }
